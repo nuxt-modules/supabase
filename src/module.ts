@@ -6,7 +6,7 @@ import { defineNuxtModule, addPlugin, createResolver, addTemplate, useLogger, ad
 import type { CookieOptions } from 'nuxt/app'
 import type { SupabaseClientOptions } from '@supabase/supabase-js'
 import type { NitroConfig, NitroRouteConfig } from 'nitropack'
-import type { RedirectOptions } from './types'
+import type { MfaOptions, RedirectOptions } from './types'
 
 export * from './types'
 
@@ -66,6 +66,23 @@ export interface ModuleOptions {
    * @type RedirectOptions
    */
   redirectOptions?: RedirectOptions
+
+  /**
+   * Multi-factor authentication (Authenticator Assurance Level) enforcement options.
+   * When enabled, the global auth middleware redirects `aal1` sessions that have to reach `aal2` to the `challenge` route.
+   * @default
+   * {
+      enabled: false,
+      mode: 'optional',
+      challenge: '/mfa/challenge',
+      enroll: undefined,
+      exclude: [],
+      verifyFactorsOnServer: true,
+    }
+   * @type MfaOptions
+   * @docs https://supabase.com/docs/guides/auth/auth-mfa
+   */
+  mfa?: Partial<MfaOptions>
 
   /**
    * Cookie name used for storing the redirect path when using the `redirect` option, added in front of `-redirect-path` to form the full cookie name e.g. `sb-redirect-path`
@@ -161,6 +178,14 @@ export default defineNuxtModule<ModuleOptions>({
       cookieRedirect: false,
       saveRedirectToCookie: false,
     },
+    mfa: {
+      enabled: false,
+      mode: 'optional',
+      challenge: '/mfa/challenge',
+      enroll: undefined,
+      exclude: [],
+      verifyFactorsOnServer: true,
+    },
     cookieName: 'sb',
     cookiePrefix: undefined,
     useSsrCookies: true,
@@ -183,6 +208,7 @@ export default defineNuxtModule<ModuleOptions>({
       key: options.key,
       redirect: options.redirect,
       redirectOptions: options.redirectOptions,
+      mfa: options.mfa,
       cookieName: options.cookieName,
       cookiePrefix: options.cookiePrefix,
       useSsrCookies: options.useSsrCookies,
@@ -267,8 +293,28 @@ export default defineNuxtModule<ModuleOptions>({
     addPlugin(resolve(runtimeDir, 'plugins', 'supabase.client'))
     addPlugin(resolve(runtimeDir, 'plugins', 'supabase.server'))
 
-    // Add route middleware plugin for redirect
-    if (mergedOptions.redirect) {
+    // Validate MFA options
+    if (mergedOptions.mfa?.enabled) {
+      if (!mergedOptions.mfa.challenge) {
+        logger.warn('`mfa.enabled` is set but `mfa.challenge` is empty, the MFA enforcement in the auth middleware is disabled.')
+      }
+      // The middleware compares these options with the route path, anything else would redirect in a loop
+      for (const name of ['challenge', 'enroll'] as const) {
+        const route = mergedOptions.mfa[name]
+        if (route && (!route.startsWith('/') || /[?#]/.test(route))) {
+          logger.warn(`\`mfa.${name}\` must be a route path starting with \`/\` without query or hash, got "${route}".`)
+        }
+      }
+      if (!['optional', 'required'].includes(mergedOptions.mfa.mode)) {
+        logger.warn(`Unknown \`mfa.mode\` "${mergedOptions.mfa.mode}", it is treated as \`required\`. Use \`optional\` or \`required\`.`)
+      }
+      if (!mergedOptions.useSsrCookies && mergedOptions.mfa.verifyFactorsOnServer) {
+        logger.info('`mfa.verifyFactorsOnServer` has no effect when `useSsrCookies` is disabled, the MFA check runs on the client only.')
+      }
+    }
+
+    // Add route middleware plugin for redirect and MFA enforcement
+    if (mergedOptions.redirect || mergedOptions.mfa?.enabled) {
       addPlugin(resolve(runtimeDir, 'plugins', 'auth-redirect'))
     }
 
@@ -297,6 +343,7 @@ export default defineNuxtModule<ModuleOptions>({
           )}').serverSupabaseServiceRole`,
           `  const serverSupabaseUser: typeof import('${resolve('./runtime/server/services')}').serverSupabaseUser`,
           `  const serverSupabaseSession: typeof import('${resolve('./runtime/server/services')}').serverSupabaseSession`,
+          `  const serverSupabaseMfa: typeof import('${resolve('./runtime/server/services')}').serverSupabaseMfa`,
           '}',
         ].join('\n'),
     })
