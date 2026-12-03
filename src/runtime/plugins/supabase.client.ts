@@ -1,11 +1,14 @@
 import { createBrowserClient } from '@supabase/ssr'
 import {
+  type AuthChangeEvent,
   type Session,
   type SupabaseClient,
   createClient,
 } from '@supabase/supabase-js'
 import { fetchWithRetry } from '../utils/fetch-retry'
 import { withTimezoneHeader } from '../utils/timezone'
+import { mfaStateFromSession } from '../utils/mfa-state'
+import { useSupabaseMfaState } from '../utils/mfa-store'
 import { useSupabaseSession } from '../composables/useSupabaseSession'
 import { useSupabaseUser } from '../composables/useSupabaseUser'
 import type { Plugin } from '#app'
@@ -59,6 +62,7 @@ export default defineNuxtPlugin({
 
     const currentSession = useSupabaseSession()
     const currentUser = useSupabaseUser()
+    const currentMfa = useSupabaseMfaState()
 
     // Restore session and user state from storage before auth middleware runs,
     // when not already hydrated by the server plugin (covers SPA mode).
@@ -78,7 +82,15 @@ export default defineNuxtPlugin({
     })
 
     // Updates the session and user states through auth events
-    client.auth.onAuthStateChange((_, session: Session | null) => {
+    client.auth.onAuthStateChange((event: AuthChangeEvent, session: Session | null) => {
+      // Keep the MFA state in sync with the session on every change (sign in, sign out, token refresh, verified
+      // challenge, ...), so it never outlives the session it was resolved for. The initial session is left to the
+      // server and the auth middleware, and the state the server rendered with is kept until the app is hydrated.
+      const hydrating = !!nuxtApp.isHydrating && !!nuxtApp.payload.serverRendered
+      if (!session || (event !== 'INITIAL_SESSION' && !hydrating)) {
+        currentMfa.value = mfaStateFromSession(session)
+      }
+
       if (JSON.stringify(currentSession.value) !== JSON.stringify(session)) {
         currentSession.value = session
         if (session?.user) {
