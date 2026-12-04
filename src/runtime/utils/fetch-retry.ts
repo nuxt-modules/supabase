@@ -9,6 +9,11 @@ export async function fetchWithRetry(req: RequestInfo | URL, init?: RequestInit)
       if (init?.signal?.aborted) {
         throw error
       }
+      // Don't retry a request that may have reached the server and isn't idempotent, so a write is never sent twice
+      const method = (init?.method ?? (req instanceof Request ? req.method : 'GET')).toUpperCase()
+      if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+        throw error
+      }
       if (attempt === retries) {
         const { headers: _headers, body: _body, ...safeInit } = init ?? {}
         console.error(`Error fetching request ${req}`, error, safeInit)
