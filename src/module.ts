@@ -177,6 +177,7 @@ export default defineNuxtModule<ModuleOptions>({
       exclude: [],
       cookieRedirect: false,
       saveRedirectToCookie: false,
+      redirectOnSignOut: false,
     },
     mfa: {
       enabled: false,

@@ -16,7 +16,7 @@ import { resolveClientMfaState, resolveServerMfaState } from '../utils/mfa-state
 import { useSupabaseMfaState } from '../utils/mfa-store'
 import type { MfaOptions } from '../../types'
 import type { Plugin } from '#app'
-import { defineNuxtPlugin, addRouteMiddleware, defineNuxtRouteMiddleware, useRuntimeConfig, navigateTo, useNuxtApp } from '#imports'
+import { defineNuxtPlugin, addRouteMiddleware, defineNuxtRouteMiddleware, useRuntimeConfig, navigateTo, useNuxtApp, useRouter, watch } from '#imports'
 import type { RouteLocationNormalized } from '#vue-router'
 
 /**
@@ -121,5 +121,16 @@ export default defineNuxtPlugin({
       }),
       { global: true },
     )
+
+    // Re-run the middleware on the current route when the session ends, so an open page doesn't stay on screen
+    if (import.meta.client && useRuntimeConfig().public.supabase.redirectOptions.redirectOnSignOut) {
+      const router = useRouter()
+      watch(useSupabaseSession(), (session, previous) => {
+        if (previous && !session) {
+          const { path, query, hash } = router.currentRoute.value
+          navigateTo({ path, query, hash, force: true })
+        }
+      })
+    }
   },
 }) as Plugin

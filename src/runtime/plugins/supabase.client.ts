@@ -94,7 +94,7 @@ export default defineNuxtPlugin({
       if (JSON.stringify(currentSession.value) !== JSON.stringify(session)) {
         currentSession.value = session
         if (session?.user) {
-          client.auth.getClaims().then(({ data }) => {
+          client.auth.getClaims(session.access_token).then(({ data }) => {
             currentUser.value = data?.claims ?? null
           })
         }
