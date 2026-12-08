@@ -15,6 +15,7 @@ describe('fetchWithRetry', () => {
     await expect(fetchWithRetry('https://example.supabase.co/rest/v1/todos?select=*', {
       method: 'GET',
       headers: { apikey: 'secret-key', Authorization: 'Bearer secret-token' },
+      body: JSON.stringify({ secret: 'secret-body' }),
     })).rejects.toThrow('network')
 
     expect(error).toHaveBeenCalledTimes(1)
