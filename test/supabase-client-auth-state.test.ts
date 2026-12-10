@@ -1,8 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Session } from '@supabase/supabase-js'
+import type { MfaState } from '../src/types'
+import { EMPTY_MFA_STATE } from '../src/runtime/utils/mfa'
 
 const session: { value: Session | null } = { value: null }
 const user: { value: Record<string, unknown> | null } = { value: null }
+const mfa: { value: MfaState } = { value: { ...EMPTY_MFA_STATE } }
 
 let authCallback: (event: string, session: Session | null) => void
 const auth = {
@@ -38,6 +41,7 @@ vi.mock('#imports', () => ({
 vi.mock('@supabase/ssr', () => ({ createBrowserClient: () => ({ auth }) }))
 vi.mock('../src/runtime/composables/useSupabaseSession', () => ({ useSupabaseSession: () => session }))
 vi.mock('../src/runtime/composables/useSupabaseUser', () => ({ useSupabaseUser: () => user }))
+vi.mock('../src/runtime/utils/mfa-store', () => ({ useSupabaseMfaState: () => mfa }))
 
 const { default: plugin } = await import('../src/runtime/plugins/supabase.client')
 const { setup } = plugin as unknown as { setup: (nuxtApp: { provide: () => void }) => Promise<void> }
@@ -48,6 +52,7 @@ describe('supabase client plugin auth state', () => {
   beforeEach(async () => {
     session.value = null
     user.value = null
+    mfa.value = { ...EMPTY_MFA_STATE }
     vi.clearAllMocks()
     await setup({ provide: vi.fn() })
   })
@@ -66,10 +71,12 @@ describe('supabase client plugin auth state', () => {
   it('clears the user on sign out', () => {
     session.value = { access_token: 'token' } as Session
     user.value = { sub: 'user-id' }
+    mfa.value = { currentLevel: 'aal2', nextLevel: 'aal2', hasVerifiedFactors: true, failed: false }
 
     authCallback('SIGNED_OUT', null)
 
     expect(session.value).toBeNull()
     expect(user.value).toBeNull()
+    expect(mfa.value).toEqual(EMPTY_MFA_STATE)
   })
 })

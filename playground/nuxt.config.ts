@@ -28,5 +28,11 @@ export default defineNuxtConfig({
       // include: ['/protected'],
       exclude: ['/unprotected', '/public/*'],
     },
+    mfa: {
+      enabled: true,
+      mode: 'optional',
+      challenge: '/mfa/challenge',
+      enroll: '/mfa/enroll',
+    },
   },
 })
