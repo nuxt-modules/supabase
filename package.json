@@ -37,7 +37,7 @@
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
     "defu": "^6.1.7",
-    "h3": "^1.15.11",
+    "h3": "^2.1.1",
     "pathe": "^2.0.3"
   },
   "devDependencies": {
