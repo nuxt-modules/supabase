@@ -64,6 +64,7 @@ export default defineNuxtPlugin({
     const currentSession = useSupabaseSession()
     const currentUser = useSupabaseUser()
     const currentMfa = useSupabaseMfaState()
+    const isHydrating = () => nuxtApp.isHydrating && nuxtApp.payload.serverRendered
 
     // Restore session and user state from storage before auth middleware runs,
     // when not already hydrated by the server plugin (covers SPA mode).
@@ -71,7 +72,13 @@ export default defineNuxtPlugin({
       const { data } = await client.auth.getSession()
       if (data.session) {
         currentSession.value = data.session
-        if (mfa.enabled) currentMfa.value = mfaStateFromSession(data.session)
+        if (mfa.enabled) {
+          const restoreMfa = () => {
+            currentMfa.value = mfaStateFromSession(currentSession.value)
+          }
+          if (isHydrating()) nuxtApp.hook('app:suspense:resolve', restoreMfa)
+          else restoreMfa()
+        }
         const { data: claimsData } = await client.auth.getClaims()
         currentUser.value = claimsData?.claims ?? null
       }
@@ -86,8 +93,7 @@ export default defineNuxtPlugin({
     // Updates the session and user states through auth events
     client.auth.onAuthStateChange((event: AuthChangeEvent, session: Session | null) => {
       // Keep the server's MFA state during hydration.
-      const hydrating = !!nuxtApp.isHydrating && !!nuxtApp.payload.serverRendered
-      if (!session || (event !== 'INITIAL_SESSION' && !hydrating)) {
+      if (!session || (event !== 'INITIAL_SESSION' && !isHydrating())) {
         currentMfa.value = mfaStateFromSession(session)
       }
 

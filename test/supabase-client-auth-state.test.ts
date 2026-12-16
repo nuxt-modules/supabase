@@ -6,6 +6,8 @@ import { EMPTY_MFA_STATE } from '../src/runtime/utils/mfa'
 const session: { value: Session | null } = { value: null }
 const user: { value: Record<string, unknown> | null } = { value: null }
 const mfa: { value: MfaState } = { value: { ...EMPTY_MFA_STATE } }
+const nuxtApp = { isHydrating: true, payload: { serverRendered: false }, hook: vi.fn() }
+const storedSession = { access_token: 'token', user: { factors: [{ status: 'verified' }] } } as Session
 
 let authCallback: (event: string, session: Session | null) => void
 const auth = {
@@ -23,7 +25,7 @@ const auth = {
 
 vi.mock('#imports', () => ({
   defineNuxtPlugin: (plugin: unknown) => plugin,
-  useNuxtApp: () => ({ hook: vi.fn() }),
+  useNuxtApp: () => nuxtApp,
   useRuntimeConfig: () => ({
     public: {
       supabase: {
@@ -54,16 +56,25 @@ describe('supabase client plugin auth state', () => {
     session.value = null
     user.value = null
     mfa.value = { ...EMPTY_MFA_STATE }
+    nuxtApp.payload.serverRendered = false
     vi.clearAllMocks()
     await setup({ provide: vi.fn() })
   })
 
   it('restores MFA before middleware runs in SPA mode', async () => {
-    auth.getSession.mockResolvedValueOnce({
-      data: { session: { access_token: 'token', user: { factors: [{ status: 'verified' }] } } as Session },
-      error: null,
-    })
+    auth.getSession.mockResolvedValueOnce({ data: { session: storedSession }, error: null })
     await setup({ provide: vi.fn() })
+    expect(mfa.value.nextLevel).toBe('aal2')
+  })
+
+  it('restores browser-only MFA state after SSR hydration', async () => {
+    nuxtApp.payload.serverRendered = true
+    auth.getSession.mockResolvedValueOnce({ data: { session: storedSession }, error: null })
+    await setup({ provide: vi.fn() })
+    expect(mfa.value).toEqual(EMPTY_MFA_STATE)
+
+    const resolve = nuxtApp.hook.mock.calls.find(([name]) => name === 'app:suspense:resolve')![1]
+    resolve()
     expect(mfa.value.nextLevel).toBe('aal2')
   })
 
