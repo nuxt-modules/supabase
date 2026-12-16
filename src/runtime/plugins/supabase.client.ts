@@ -25,6 +25,7 @@ export default defineNuxtPlugin({
       cookieOptions,
       cookiePrefix,
       useSsrCookies,
+      mfa,
       clientOptions,
       timezone,
     } = useRuntimeConfig().public.supabase
@@ -70,6 +71,7 @@ export default defineNuxtPlugin({
       const { data } = await client.auth.getSession()
       if (data.session) {
         currentSession.value = data.session
+        if (mfa.enabled) currentMfa.value = mfaStateFromSession(data.session)
         const { data: claimsData } = await client.auth.getClaims()
         currentUser.value = claimsData?.claims ?? null
       }
@@ -83,9 +85,7 @@ export default defineNuxtPlugin({
 
     // Updates the session and user states through auth events
     client.auth.onAuthStateChange((event: AuthChangeEvent, session: Session | null) => {
-      // Keep the MFA state in sync with the session on every change (sign in, sign out, token refresh, verified
-      // challenge, ...), so it never outlives the session it was resolved for. The initial session is left to the
-      // server and the auth middleware, and the state the server rendered with is kept until the app is hydrated.
+      // Keep the server's MFA state during hydration.
       const hydrating = !!nuxtApp.isHydrating && !!nuxtApp.payload.serverRendered
       if (!session || (event !== 'INITIAL_SESSION' && !hydrating)) {
         currentMfa.value = mfaStateFromSession(session)

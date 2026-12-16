@@ -9,7 +9,7 @@ const mfa: { value: MfaState } = { value: { ...EMPTY_MFA_STATE } }
 
 let authCallback: (event: string, session: Session | null) => void
 const auth = {
-  getSession: vi.fn(async () => ({ data: { session: null }, error: null })),
+  getSession: vi.fn(async () => ({ data: { session: null as Session | null }, error: null })),
   // Without a token, getClaims() reads the session from storage again.
   // When another tab signs in, its broadcast can arrive before its cookie is visible here.
   getClaims: vi.fn(async (jwt?: string) => ({
@@ -27,6 +27,7 @@ vi.mock('#imports', () => ({
   useRuntimeConfig: () => ({
     public: {
       supabase: {
+        mfa: { enabled: true },
         url: 'https://example.supabase.co',
         key: 'key',
         cookieOptions: {},
@@ -55,6 +56,15 @@ describe('supabase client plugin auth state', () => {
     mfa.value = { ...EMPTY_MFA_STATE }
     vi.clearAllMocks()
     await setup({ provide: vi.fn() })
+  })
+
+  it('restores MFA before middleware runs in SPA mode', async () => {
+    auth.getSession.mockResolvedValueOnce({
+      data: { session: { access_token: 'token', user: { factors: [{ status: 'verified' }] } } as Session },
+      error: null,
+    })
+    await setup({ provide: vi.fn() })
+    expect(mfa.value.nextLevel).toBe('aal2')
   })
 
   it('sets the user from the session in the event, not from storage', async () => {

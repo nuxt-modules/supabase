@@ -81,7 +81,7 @@ export interface ResolveServerMfaStateOptions {
  * (`failed: true`, `nextLevel: 'aal2'`), so an `aal1` session is never granted access it could not prove.
  */
 export async function resolveServerMfaState(
-  client: SupabaseClient,
+  client: Pick<SupabaseClient, 'auth'>,
   claims: MfaSessionClaims,
   { verifyFactors, accessToken }: ResolveServerMfaStateOptions,
 ): Promise<MfaState> {
