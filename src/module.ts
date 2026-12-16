@@ -314,9 +314,18 @@ export default defineNuxtModule<ModuleOptions>({
       }
     }
 
-    // Add route middleware plugin for redirect and MFA enforcement
-    if (mergedOptions.redirect || mergedOptions.mfa?.enabled) {
-      addPlugin(resolve(runtimeDir, 'plugins', 'auth-redirect'))
+    const enforceMfa = mergedOptions.mfa?.enabled && mergedOptions.mfa.challenge
+    if (mergedOptions.redirect || enforceMfa) {
+      if (enforceMfa) {
+        // Resolve MFA before app middleware calls protected APIs, including on Nuxt 3 versions without Kit's `prepend`.
+        nuxt.hook('app:resolve', (app) => {
+          app.middleware.unshift({ name: '@nuxtjs/supabase:auth', path: resolve(runtimeDir, 'middleware', 'auth'), global: true })
+        })
+      }
+      else {
+        addPlugin(resolve(runtimeDir, 'plugins', 'auth-redirect'))
+      }
+      addPlugin(resolve(runtimeDir, 'plugins', 'sign-out.client'))
     }
 
     // Add composables imports
