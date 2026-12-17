@@ -7,6 +7,7 @@ import {
 } from '@supabase/supabase-js'
 import { fetchWithRetry } from '../utils/fetch-retry'
 import { withTimezoneHeader } from '../utils/timezone'
+import { isAuthoritativeMfaState } from '../utils/mfa'
 import { mfaStateFromSession } from '../utils/mfa-state'
 import { useSupabaseMfaState } from '../utils/mfa-store'
 import { useSupabaseSession } from '../composables/useSupabaseSession'
@@ -66,23 +67,30 @@ export default defineNuxtPlugin({
     const currentMfa = useSupabaseMfaState()
     const isHydrating = () => nuxtApp.isHydrating && nuxtApp.payload.serverRendered
 
+    // The SSR session omits the user. INITIAL_SESSION can supply the factors before or after hydration.
+    const restoreMfa = () => {
+      if (mfa.enabled && !isAuthoritativeMfaState(currentMfa.value)) {
+        currentMfa.value = mfaStateFromSession(currentSession.value)
+      }
+    }
+
     // Restore session and user state from storage before auth middleware runs,
     // when not already hydrated by the server plugin (covers SPA mode).
     if (!currentSession.value) {
       const { data } = await client.auth.getSession()
       if (data.session) {
         currentSession.value = data.session
-        if (mfa.enabled) {
-          const restoreMfa = () => {
-            currentMfa.value = mfaStateFromSession(currentSession.value)
-          }
-          if (isHydrating()) nuxtApp.hook('app:suspense:resolve', restoreMfa)
-          else restoreMfa()
-        }
         const { data: claimsData } = await client.auth.getClaims()
         currentUser.value = claimsData?.claims ?? null
       }
     }
+
+    if (isHydrating()) {
+      nuxtApp.hook('app:suspense:resolve', () => {
+        if (currentSession.value && 'user' in currentSession.value) restoreMfa()
+      })
+    }
+    else if (currentSession.value) restoreMfa()
 
     // Populate user before each page load to ensure the user state is correctly set before the page is rendered
     nuxtApp.hook('page:start', async () => {
@@ -108,6 +116,8 @@ export default defineNuxtPlugin({
           currentUser.value = null
         }
       }
+
+      if (event === 'INITIAL_SESSION' && !isHydrating()) restoreMfa()
     })
   },
 }) as Plugin<{ client: SupabaseClient }>

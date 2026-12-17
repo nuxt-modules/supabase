@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Session } from '@supabase/supabase-js'
 import type { MfaState } from '../src/types'
-import { EMPTY_MFA_STATE } from '../src/runtime/utils/mfa'
+import { buildFailedMfaState, buildMfaState, EMPTY_MFA_STATE } from '../src/runtime/utils/mfa'
 
 const session: { value: Session | null } = { value: null }
 const user: { value: Record<string, unknown> | null } = { value: null }
@@ -51,11 +51,19 @@ const { setup } = plugin as unknown as { setup: (nuxtApp: { provide: () => void 
 
 const flushPromises = () => new Promise(resolve => setTimeout(resolve))
 
+function finishHydration() {
+  nuxtApp.isHydrating = false
+  for (const [name, callback] of nuxtApp.hook.mock.calls) {
+    if (name === 'app:suspense:resolve') callback()
+  }
+}
+
 describe('supabase client plugin auth state', () => {
   beforeEach(async () => {
     session.value = null
     user.value = null
     mfa.value = { ...EMPTY_MFA_STATE }
+    nuxtApp.isHydrating = true
     nuxtApp.payload.serverRendered = false
     vi.clearAllMocks()
     await setup({ provide: vi.fn() })
@@ -73,9 +81,31 @@ describe('supabase client plugin auth state', () => {
     await setup({ provide: vi.fn() })
     expect(mfa.value).toEqual(EMPTY_MFA_STATE)
 
-    const resolve = nuxtApp.hook.mock.calls.find(([name]) => name === 'app:suspense:resolve')![1]
-    resolve()
+    finishHydration()
     expect(mfa.value.nextLevel).toBe('aal2')
+  })
+
+  it.each(['before', 'after'])('completes MFA from an exempt page when INITIAL_SESSION arrives %s hydration ends', async (timing) => {
+    nuxtApp.payload.serverRendered = true
+    session.value = { access_token: 'token' } as Session
+    mfa.value = buildMfaState('aal1', null)
+    await setup({ provide: vi.fn() })
+
+    if (timing === 'before') authCallback('INITIAL_SESSION', storedSession)
+    expect(mfa.value.nextLevel).toBeNull()
+    finishHydration()
+    if (timing === 'after') authCallback('INITIAL_SESSION', storedSession)
+    expect(mfa.value).toEqual(buildMfaState('aal1', true))
+  })
+
+  it.each([buildMfaState('aal1', false), buildFailedMfaState()])('keeps the server decision on INITIAL_SESSION: %o', async (state) => {
+    nuxtApp.payload.serverRendered = true
+    session.value = { access_token: 'token' } as Session
+    mfa.value = state
+    await setup({ provide: vi.fn() })
+    authCallback('INITIAL_SESSION', storedSession)
+    finishHydration()
+    expect(mfa.value).toEqual(state)
   })
 
   it('sets the user from the session in the event, not from storage', async () => {
