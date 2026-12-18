@@ -55,10 +55,14 @@ export default defineNuxtPlugin({
 
     // Initialize user and session states if available.
     if (useSsrCookies) {
-      const [session, user] = await Promise.all([
+      const [cookieSession, user] = await Promise.all([
         serverSupabaseSession(event).catch(() => null),
         serverSupabaseUser(event).catch(() => null),
       ])
+
+      // The session is read from the cookie without verifying its token, only the claims are verified.
+      // A session without verified claims counts as signed out, so a forged cookie never passes the auth redirect.
+      const session = user ? cookieSession : null
 
       useSupabaseSession().value = session
       useSupabaseUser().value = user
