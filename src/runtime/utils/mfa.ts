@@ -1,6 +1,6 @@
 import type { AuthenticatorAssuranceLevels } from '@supabase/supabase-js'
 import type { MfaMode, MfaOptions, MfaState, RedirectOptions } from '../../types'
-import { matchesAnyPattern } from './route-match'
+import { isRedirectTarget, matchesAnyPattern, matchesAnyPatternLoose } from './route-match'
 
 export type MfaRoute = 'challenge' | 'enroll'
 
@@ -92,8 +92,10 @@ export interface AuthGuard {
 export function resolveAuthGuard({ path, routeMeta, redirectOptions, mfa }: AuthGuardInput): AuthGuard {
   const { login, callback, include, exclude } = redirectOptions
 
-  const included = !include?.length || matchesAnyPattern(path, include)
-  const guarded = included && !matchesAnyPattern(path, [login, callback, ...(exclude ?? [])])
+  // A miss on `include` leaves the page unprotected, so it also matches the other spellings the router resolves to it.
+  const included = !include?.length || matchesAnyPatternLoose(path, include)
+  // An overmatch on the patterns below lifts a protection, so they stay exact: `login`, `callback`, `exclude` and `mfa.*`.
+  const guarded = included && !isRedirectTarget(path, login) && !matchesAnyPattern(path, [login, callback, ...(exclude ?? [])])
 
   const mfaEnabled = !!mfa?.enabled && !!mfa.challenge
   const mfaRoute: MfaRoute | null = !mfaEnabled
