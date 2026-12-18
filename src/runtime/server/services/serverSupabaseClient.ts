@@ -6,8 +6,7 @@ import { withTimezoneHeader } from '../../utils/timezone'
 import { setCookies } from '../../utils/cookies'
 import type { CookieOptions } from '#app'
 import { useRuntimeConfig } from '#imports'
-// @ts-expect-error - `#supabase/database` is a runtime alias
-import type { Database } from '#supabase/database'
+import type { Database } from '#build/types/supabase-database'
 
 export const serverSupabaseClient: <T = Database>(
   event: H3Event,

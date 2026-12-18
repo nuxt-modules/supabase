@@ -7,7 +7,10 @@ import { setCookies } from '../utils/cookies'
 import { serverSupabaseUser, serverSupabaseSession } from '../server/services'
 import { useSupabaseSession } from '../composables/useSupabaseSession'
 import { useSupabaseUser } from '../composables/useSupabaseUser'
-import { defineNuxtPlugin, useRequestEvent, useRuntimeConfig } from '#imports'
+import { needsFactorsForDecision, resolveAuthGuard } from '../utils/mfa'
+import { resolveServerMfaState } from '../utils/mfa-state'
+import { useSupabaseMfaState } from '../utils/mfa-store'
+import { defineNuxtPlugin, useRequestEvent, useRoute, useRuntimeConfig } from '#imports'
 import type { CookieOptions, Plugin } from '#app'
 
 export default defineNuxtPlugin({
@@ -21,6 +24,8 @@ export default defineNuxtPlugin({
       useSsrCookies,
       cookieOptions,
       clientOptions,
+      mfa,
+      redirectOptions,
       timezone,
     } = useRuntimeConfig().public.supabase
 
@@ -57,6 +62,16 @@ export default defineNuxtPlugin({
 
       useSupabaseSession().value = session
       useSupabaseUser().value = user
+
+      if (session && mfa.enabled) {
+        const { path, meta } = useRoute()
+        const { mfaRoute, mfaMode } = resolveAuthGuard({ path, routeMeta: meta.supabaseMfa, redirectOptions, mfa })
+        const needsFactors = mfaMode && needsFactorsForDecision(mfaMode, !!mfa.enroll)
+        useSupabaseMfaState().value = await resolveServerMfaState(client, { aal: user?.aal }, {
+          accessToken: session.access_token,
+          verifyFactors: !!mfaRoute || (needsFactors && mfa.verifyFactorsOnServer),
+        })
+      }
     }
   },
 }) as Plugin<{ client: SupabaseClient }>

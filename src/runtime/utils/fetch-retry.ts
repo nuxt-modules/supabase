@@ -1,4 +1,12 @@
+const RETRYABLE_METHODS = ['GET', 'HEAD', 'OPTIONS']
+
 export async function fetchWithRetry(req: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  // Don't retry a request that may have reached the server and isn't idempotent, so a write is never sent twice
+  const method = init?.method ?? (req instanceof Request ? req.method : 'GET')
+  if (!RETRYABLE_METHODS.includes(method.toUpperCase())) {
+    return fetch(req, init)
+  }
+
   const retries = 3
   for (let attempt = 1; attempt <= retries; attempt++) {
     try {
