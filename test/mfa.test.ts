@@ -13,7 +13,6 @@ import {
   resolveMfaRouteRedirect,
   type AuthGuardInput,
 } from '../src/runtime/utils/mfa'
-import { matchesAnyPattern } from '../src/runtime/utils/route-match'
 import {
   mfaStateFromSession,
   resolveClientMfaState,
@@ -182,24 +181,6 @@ describe('buildMfaState', () => {
   })
 })
 
-describe('matchesAnyPattern', () => {
-  it('matches exact paths', () => {
-    expect(matchesAnyPattern('/login', ['/login'])).toBe(true)
-    expect(matchesAnyPattern('/login/', ['/login'])).toBe(false)
-  })
-
-  it('supports wildcards', () => {
-    expect(matchesAnyPattern('/public/foo', ['/public/*'])).toBe(true)
-    expect(matchesAnyPattern('/public/foo/bar', ['/public/**'])).toBe(true)
-    expect(matchesAnyPattern('/private/foo', ['/public/*'])).toBe(false)
-  })
-
-  it('ignores undefined patterns', () => {
-    expect(matchesAnyPattern('/mfa/challenge', [undefined, '/mfa/challenge'])).toBe(true)
-    expect(matchesAnyPattern('/anything', [undefined])).toBe(false)
-  })
-})
-
 describe('resolveAuthGuard', () => {
   const redirectOptions = { login: '/login', callback: '/confirm', exclude: ['/public/*'] }
   const mfa = { enabled: true, mode: 'optional' as const, challenge: '/mfa/challenge', enroll: '/mfa/enroll', exclude: ['/account/*'] }
@@ -242,6 +223,18 @@ describe('resolveAuthGuard', () => {
     expect(guard('/mfa/enroll', { redirectOptions: { ...redirectOptions, exclude: ['/mfa/*'] } })).toMatchObject({ guarded: false, mfaRoute: 'enroll' })
   })
 
+  it('never guards the login route, also when login carries a query or a hash', () => {
+    expect(guard('/login', { redirectOptions: { ...redirectOptions, login: '/login?from=guard' } }).guarded).toBe(false)
+    expect(guard('/login', { redirectOptions: { ...redirectOptions, login: '/login#form' } }).guarded).toBe(false)
+    expect(guard('/dashboard', { redirectOptions: { ...redirectOptions, login: '/login?from=guard' } }).guarded).toBe(true)
+  })
+
+  it('keeps login, callback, exclude and the MFA patterns exact, so a different spelling stays guarded and enforced', () => {
+    for (const path of ['/LOGIN', '/login/', '/confirm/', '/Public/page', '/Account/security', '/MFA/challenge', '/mfa/enroll/']) {
+      expect(guard(path)).toEqual({ guarded: true, mfaEnabled: true, mfaRoute: null, mfaMode: 'optional' })
+    }
+  })
+
   describe('with include', () => {
     const included = (path: string, routeMeta?: unknown) => guard(path, { routeMeta, redirectOptions: { ...redirectOptions, include: ['/admin', '/settings/*'] } })
 
@@ -249,6 +242,21 @@ describe('resolveAuthGuard', () => {
       expect(included('/admin')).toMatchObject({ guarded: true, mfaMode: 'optional' })
       expect(included('/settings/billing', 'required')).toMatchObject({ guarded: true, mfaMode: 'required' })
       expect(included('/dashboard')).toMatchObject({ guarded: false, mfaMode: false })
+    })
+
+    it('guards the other spellings the router resolves to an included page', () => {
+      for (const path of ['/admin/', '/ADMIN', '/Admin/', '/adm%69n', '/Settings/billing/']) {
+        expect(included(path)).toMatchObject({ guarded: true, mfaMode: 'optional' })
+      }
+      expect(included('/SETTINGS/billing', 'required').mfaMode).toBe('required')
+      expect(included('/administrator').guarded).toBe(false)
+    })
+
+    it('keeps the excluded routes exact inside of include', () => {
+      const options = { ...redirectOptions, include: ['/admin(/*)?'], exclude: ['/admin/help'] }
+      expect(guard('/admin/help', { redirectOptions: options }).guarded).toBe(false)
+      expect(guard('/ADMIN/help', { redirectOptions: options }).guarded).toBe(true)
+      expect(guard('/admin/help/', { redirectOptions: options }).guarded).toBe(true)
     })
   })
 
