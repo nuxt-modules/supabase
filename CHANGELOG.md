@@ -1,5 +1,21 @@
 # Changelog
 
+# [2.2.0](https://github.com/nuxt-modules/supabase/compare/v2.1.0...v2.2.0) (2026-12-18)
+
+### Bug Fixes
+
+* **auth:** drop a cookie session with unverified claims on the server ([#668](https://github.com/nuxt-modules/supabase/issues/668)) ([c1beb65](https://github.com/nuxt-modules/supabase/commit/c1beb651515abea5a664af71f5f39bc4d31ca702))
+* **auth:** match `include` patterns like the router ([#667](https://github.com/nuxt-modules/supabase/issues/667)) ([4df94cc](https://github.com/nuxt-modules/supabase/commit/4df94cc8ce6043e02b77a32317c8bb3baaacb915))
+* **client:** read claims from the auth event's session ([#663](https://github.com/nuxt-modules/supabase/issues/663)) ([86ba55a](https://github.com/nuxt-modules/supabase/commit/86ba55a05b680afdc1cbe5627479f4c69cad2f8a))
+* **deps:** declare h3 as a runtime dependency ([#654](https://github.com/nuxt-modules/supabase/issues/654)) ([1798f27](https://github.com/nuxt-modules/supabase/commit/1798f275f50887c50a4e272f2ad6321ebe7a01a1))
+* **fetch-retry:** only retry GET, HEAD and OPTIONS so a write is never sent twice ([#662](https://github.com/nuxt-modules/supabase/issues/662)) ([56cb833](https://github.com/nuxt-modules/supabase/commit/56cb833bcf4783b60cb1fad3e7d04cc5d2e588cc))
+* **types:** keep database types of server clients in API route responses ([#665](https://github.com/nuxt-modules/supabase/issues/665)) ([81c2b61](https://github.com/nuxt-modules/supabase/commit/81c2b613813ab24a6d0ddbbbb650abbed77a93dc))
+
+### Features
+
+* **auth:** add `redirectOnSignOut` to redirect an open page when the session ends ([#656](https://github.com/nuxt-modules/supabase/issues/656)) ([96b9ca3](https://github.com/nuxt-modules/supabase/commit/96b9ca3d2920ae59bf578b5c7f3de18d995a488a))
+* **auth:** add MFA enforcement to the auth middleware ([#661](https://github.com/nuxt-modules/supabase/issues/661)) ([54c8aeb](https://github.com/nuxt-modules/supabase/commit/54c8aeb19ec4c5680830d6d0e1041840120a376e))
+
 # [2.1.0](https://github.com/nuxt-modules/supabase/compare/v2.0.10...v2.1.0) (2026-10-15)
 
 ### Bug Fixes
