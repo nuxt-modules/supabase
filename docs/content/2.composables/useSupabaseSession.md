@@ -12,6 +12,10 @@ const session = useSupabaseSession()
 </script>
 ```
 
+::note
+On the server, the session comes from the cookie and is only set when its token could be verified. With an invalid token, or when the token cannot be verified, the session is `null` like for a signed out user.
+::
+
 ::tip
 If you just need the User's information you can use [useSupabaseUser](/composables/usesupabaseuser) which returns just the User information of the session.
 ::
