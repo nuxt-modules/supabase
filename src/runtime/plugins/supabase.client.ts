@@ -67,6 +67,18 @@ export default defineNuxtPlugin({
     const currentMfa = useSupabaseMfaState()
     const isHydrating = () => nuxtApp.isHydrating && nuxtApp.payload.serverRendered
 
+    // Auth reads can reject: a token refresh that cannot be saved (e.g. full storage) throws, and so does every auth
+    // error with `auth.throwOnError`. Treat a rejection like the error result it stands for, so that plugin setup, page
+    // hooks and auth events always finish. The server plugin does the same. If the session changed during the read, a
+    // newer read owns the user state, so a late rejection keeps it.
+    const readClaims = (jwt?: string) => {
+      const token = currentSession.value?.access_token
+      return client.auth.getClaims(jwt).then(
+        ({ data }) => data?.claims ?? null,
+        () => (currentSession.value?.access_token === token ? null : currentUser.value),
+      )
+    }
+
     // The SSR session omits the user. INITIAL_SESSION can supply the factors before or after hydration.
     const restoreMfa = () => {
       if (mfa.enabled && !isAuthoritativeMfaState(currentMfa.value)) {
@@ -77,11 +89,10 @@ export default defineNuxtPlugin({
     // Restore session and user state from storage before auth middleware runs,
     // when not already hydrated by the server plugin (covers SPA mode).
     if (!currentSession.value) {
-      const { data } = await client.auth.getSession()
+      const { data } = await client.auth.getSession().catch(() => ({ data: { session: null } }))
       if (data.session) {
         currentSession.value = data.session
-        const { data: claimsData } = await client.auth.getClaims()
-        currentUser.value = claimsData?.claims ?? null
+        currentUser.value = await readClaims()
       }
     }
 
@@ -94,8 +105,7 @@ export default defineNuxtPlugin({
 
     // Populate user before each page load to ensure the user state is correctly set before the page is rendered
     nuxtApp.hook('page:start', async () => {
-      const { data } = await client.auth.getClaims()
-      currentUser.value = data?.claims ?? null
+      currentUser.value = await readClaims()
     })
 
     // Updates the session and user states through auth events
@@ -108,8 +118,8 @@ export default defineNuxtPlugin({
       if (JSON.stringify(currentSession.value) !== JSON.stringify(session)) {
         currentSession.value = session
         if (session?.user) {
-          client.auth.getClaims(session.access_token).then(({ data }) => {
-            currentUser.value = data?.claims ?? null
+          readClaims(session.access_token).then((claims) => {
+            currentUser.value = claims
           })
         }
         else {
