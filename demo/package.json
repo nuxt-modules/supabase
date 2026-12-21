@@ -1,5 +1,5 @@
 {
-  "name": "nuxt-app",
+  "name": "nuxt-supabase-demo",
   "private": true,
   "type": "module",
   "scripts": {
@@ -7,6 +7,10 @@
     "dev": "nuxt dev"
   },
   "dependencies": {
-    "@nuxtjs/supabase": "link:.."
+    "@iconify-json/lucide": "^1.2.168",
+    "@iconify-json/simple-icons": "^1.2.105",
+    "@nuxt/ui": "^4.13.3",
+    "@nuxtjs/supabase": "link:..",
+    "tailwindcss": "^4.3.0"
   }
 }
