@@ -67,10 +67,8 @@ export default defineNuxtPlugin({
     const currentMfa = useSupabaseMfaState()
     const isHydrating = () => nuxtApp.isHydrating && nuxtApp.payload.serverRendered
 
-    // Auth reads can reject: a token refresh that cannot be saved (e.g. full storage) throws, and so does every auth
-    // error with `auth.throwOnError`. Treat a rejection like the error result it stands for, so that plugin setup, page
-    // hooks and auth events always finish. The server plugin does the same. If the session changed during the read, a
-    // newer read owns the user state, so a late rejection keeps it.
+    // Auth reads reject on full storage or with `auth.throwOnError`, so treat a rejection as no user.
+    // A late rejection keeps the user of a newer session.
     const readClaims = (jwt?: string) => {
       const token = currentSession.value?.access_token
       return client.auth.getClaims(jwt).then(
