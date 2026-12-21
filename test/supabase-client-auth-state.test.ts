@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Session } from '@supabase/supabase-js'
+import { AuthApiError, type Session } from '@supabase/supabase-js'
 import type { MfaState } from '../src/types'
 import { buildFailedMfaState, buildMfaState, EMPTY_MFA_STATE } from '../src/runtime/utils/mfa'
 
@@ -50,6 +50,7 @@ const { default: plugin } = await import('../src/runtime/plugins/supabase.client
 const { setup } = plugin as unknown as { setup: (nuxtApp: { provide: () => void }) => Promise<void> }
 
 const flushPromises = () => new Promise(resolve => setTimeout(resolve))
+const pageStart = () => nuxtApp.hook.mock.calls.findLast(([name]) => name === 'page:start')![1] as () => Promise<void>
 
 function finishHydration() {
   nuxtApp.isHydrating = false
@@ -65,7 +66,7 @@ describe('supabase client plugin auth state', () => {
     mfa.value = { ...EMPTY_MFA_STATE }
     nuxtApp.isHydrating = true
     nuxtApp.payload.serverRendered = false
-    vi.clearAllMocks()
+    vi.resetAllMocks()
     await setup({ provide: vi.fn() })
   })
 
@@ -117,6 +118,105 @@ describe('supabase client plugin auth state', () => {
     expect(auth.getClaims).toHaveBeenCalledWith('token-from-event')
     expect(user.value).toEqual({ sub: 'user-id', jwt: 'token-from-event' })
     expect(session.value).toEqual(signedIn)
+  })
+
+  describe('when reading the session or claims rejects', () => {
+    // A refreshed session that does not fit in storage rejects, and so does every auth error with `auth.throwOnError`.
+    const storageError = new DOMException('Quota full', 'QuotaExceededError')
+    const authError = new AuthApiError('invalid JWT', 403, 'bad_jwt')
+
+    it('finishes setup and registers its hooks when getSession rejects', async () => {
+      vi.resetAllMocks()
+      auth.getSession.mockRejectedValueOnce(storageError)
+
+      await expect(setup({ provide: vi.fn() })).resolves.toBeUndefined()
+      expect(session.value).toBeNull()
+      expect(user.value).toBeNull()
+      expect(nuxtApp.hook).toHaveBeenCalledWith('page:start', expect.any(Function))
+      expect(auth.onAuthStateChange).toHaveBeenCalledOnce()
+    })
+
+    it('keeps the stored session, clears the user and restores MFA when getClaims rejects in setup', async () => {
+      user.value = { sub: 'stale' }
+      auth.getSession.mockResolvedValueOnce({ data: { session: storedSession }, error: null })
+      auth.getClaims.mockRejectedValueOnce(storageError)
+
+      await expect(setup({ provide: vi.fn() })).resolves.toBeUndefined()
+      expect(session.value).toEqual(storedSession)
+      expect(user.value).toBeNull()
+      expect(mfa.value.nextLevel).toBe('aal2')
+    })
+
+    it('sets the user from storage before setup resolves', async () => {
+      auth.getSession.mockResolvedValueOnce({ data: { session: storedSession }, error: null })
+      auth.getClaims.mockResolvedValueOnce({ data: { claims: { sub: 'stored-user' } }, error: null } as never)
+
+      await setup({ provide: vi.fn() })
+      expect(user.value).toEqual({ sub: 'stored-user' })
+    })
+
+    it('resolves page:start, clears the user and keeps the session', async () => {
+      const current = { access_token: 'token', user: { id: 'user-id' } } as Session
+      session.value = current
+      user.value = { sub: 'stale' }
+      auth.getClaims.mockRejectedValueOnce(storageError)
+
+      await expect(pageStart()()).resolves.toBeUndefined()
+      expect(user.value).toBeNull()
+      expect(session.value).toBe(current)
+    })
+
+    it('still clears the user on page:start when the claims come back with an auth error', async () => {
+      user.value = { sub: 'user-id' }
+      auth.getClaims.mockResolvedValueOnce({ data: null, error: new Error('Auth session missing!') } as never)
+
+      await pageStart()()
+      expect(user.value).toBeNull()
+    })
+
+    it('keeps the user of a newer session when a page:start read rejects late', async () => {
+      let reject!: (error: unknown) => void
+      session.value = { access_token: 'token-a', user: { id: 'user-id' } } as Session
+      auth.getClaims.mockImplementationOnce(() => new Promise((_, rejectRead) => (reject = rejectRead)) as never)
+      const hook = pageStart()()
+
+      authCallback('SIGNED_IN', { access_token: 'token-b', user: { id: 'user-id' } } as Session)
+      await flushPromises()
+      reject(authError)
+      await hook
+
+      expect(user.value).toEqual({ sub: 'user-id', jwt: 'token-b' })
+    })
+
+    it('clears the user and keeps the event session and MFA when the claims of an auth event reject', async () => {
+      const refreshed = {
+        access_token: 'token-from-event',
+        user: { id: 'user-id', factors: [{ status: 'verified' }] },
+      } as Session
+      session.value = { access_token: 'old-token', user: { id: 'user-id' } } as Session
+      user.value = { sub: 'stale' }
+      auth.getClaims.mockRejectedValueOnce(authError)
+
+      authCallback('TOKEN_REFRESHED', refreshed)
+      await flushPromises()
+
+      expect(user.value).toBeNull()
+      expect(session.value).toEqual(refreshed)
+      expect(mfa.value.nextLevel).toBe('aal2')
+    })
+
+    it('keeps the user of a newer event when the claims of an older one reject late', async () => {
+      let reject!: (error: unknown) => void
+      auth.getClaims.mockImplementationOnce(() => new Promise((_, rejectRead) => (reject = rejectRead)) as never)
+
+      authCallback('TOKEN_REFRESHED', { access_token: 'token-a', user: { id: 'user-id' } } as Session)
+      authCallback('SIGNED_IN', { access_token: 'token-b', user: { id: 'user-id' } } as Session)
+      await flushPromises()
+      reject(authError)
+      await flushPromises()
+
+      expect(user.value).toEqual({ sub: 'user-id', jwt: 'token-b' })
+    })
   })
 
   it('clears the user on sign out', () => {
