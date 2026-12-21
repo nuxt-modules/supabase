@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.2.1](https://github.com/nuxt-modules/supabase/compare/v2.2.0...v2.2.1) (2026-12-21)
+
+### Bug Fixes
+
+* **auth:** keep the client plugin working when auth reads reject ([#670](https://github.com/nuxt-modules/supabase/issues/670)) ([9f2cb3e](https://github.com/nuxt-modules/supabase/commit/9f2cb3ea712bd5104f1067d302ddb6c9814f0a46))
+
 # [2.2.0](https://github.com/nuxt-modules/supabase/compare/v2.1.0...v2.2.0) (2026-12-18)
 
 ### Bug Fixes
