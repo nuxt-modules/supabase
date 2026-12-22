@@ -1,4 +1,4 @@
-import type { H3Event } from 'h3'
+import type { ServerEvent } from '#supabase/server-adapter'
 import type { MfaState } from '../../../types'
 import { resolveRequestMfaState } from '../../utils/mfa-state'
 import { serverSupabaseClient } from './serverSupabaseClient'
@@ -22,7 +22,7 @@ export interface ServerSupabaseMfaOptions {
  * The factors are verified by default, independent of the `mfa.verifyFactorsOnServer` option: that option only
  * moves the check of server-rendered pages to the client, a server route has no client to fall back to.
  */
-export const serverSupabaseMfa = async (event: H3Event, options?: ServerSupabaseMfaOptions): Promise<MfaState> => {
+export const serverSupabaseMfa = async (event: ServerEvent, options?: ServerSupabaseMfaOptions): Promise<MfaState> => {
   const verifyFactors = options?.verifyFactors ?? true
   const cacheKey = verifyFactors ? '_supabaseMfaVerified' : '_supabaseMfa'
 

@@ -1,8 +1,18 @@
-import { setCookie, setHeader, type H3Event } from 'h3'
+// Server helpers adapter for Nitro v2 and h3 v1
+import { createError, getHeader, setCookie, setHeader, type H3Event } from 'h3'
 import type { CookieOptions } from '#app'
+import { useRuntimeConfig } from '#imports'
+
+export type ServerEvent = H3Event
+
+export const getRuntimeConfig = (event: ServerEvent) => useRuntimeConfig(event)
+
+export const createAuthError = (message: string) => createError({ statusMessage: message })
+
+export const getCookieHeader = (event: ServerEvent) => getHeader(event, 'Cookie')
 
 export function setCookies(
-  event: H3Event,
+  event: ServerEvent,
   cookies: {
     name: string
     value: string
