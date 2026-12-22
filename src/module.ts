@@ -323,10 +323,9 @@ export default defineNuxtModule<ModuleOptions>({
     // Add composables imports
     addImportsDir(resolve('./runtime/composables'))
 
-    // Older @nuxt/kit versions lack `getNitroVersion`, their hosts run Nitro v2
+    // Nitro v3 dev otherwise loads the `module` build of `@supabase/ssr`, which Node cannot import
     const nitroV3 = kit.getNitroVersion?.() === 3
     if (nitroV3) {
-      // Nitro v3 dev otherwise loads its `module` build, which Node cannot import
       nuxt.options.build.transpile.push('@supabase/ssr')
     }
 
