@@ -1,10 +1,17 @@
+// Server helpers adapter for `nuxt/server` (Nuxt 5)
 import { serializeCookieHeader, type CookieOptions } from '@supabase/ssr'
-import type { RequestEvent } from 'nuxt/server'
+import { createError, useRuntimeConfig, type RequestEvent } from 'nuxt/server'
 
-export const getCookieHeader = (event: RequestEvent) => event.req.headers.get('cookie') ?? undefined
+export type ServerEvent = RequestEvent
+
+export const getRuntimeConfig = () => useRuntimeConfig()
+
+export const createAuthError = (message: string) => createError({ statusText: message })
+
+export const getCookieHeader = (event: ServerEvent) => event.req.headers.get('cookie') ?? undefined
 
 export function setCookies(
-  event: RequestEvent,
+  event: ServerEvent,
   cookies: {
     name: string
     value: string

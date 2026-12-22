@@ -1,14 +1,13 @@
 import type { JwtPayload } from '@supabase/supabase-js'
-import type { H3Event } from 'h3'
-import { createError } from 'h3'
+import { createAuthError, type ServerEvent } from '#supabase/server-adapter'
 import { serverSupabaseClient } from '../services/serverSupabaseClient'
 
-export const serverSupabaseUser = async (event: H3Event): Promise<JwtPayload | null> => {
+export const serverSupabaseUser = async (event: ServerEvent): Promise<JwtPayload | null> => {
   const client = await serverSupabaseClient(event)
 
   const { data, error } = await client.auth.getClaims()
   if (error) {
-    throw createError({ statusMessage: error?.message })
+    throw createAuthError(error.message)
   }
 
   return data?.claims ?? null

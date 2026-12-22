@@ -323,15 +323,15 @@ export default defineNuxtModule<ModuleOptions>({
     // Add composables imports
     addImportsDir(resolve('./runtime/composables'))
 
-    // Nitro v3 (Nuxt 5) runs the `nuxt/server` variant, older hosts and @nuxt/kit < 4.7 the h3 v1 one
-    const legacyServerServices = resolve('./runtime/server/services')
-    const serverServices = kit.resolveServerVariant?.({
-      nuxt: resolve('./runtime/server/portable'),
-      nitro2: legacyServerServices,
-    }) ?? legacyServerServices
-    // The server plugin of the app reads the same helpers
-    nuxt.options.alias['#supabase/server'] = serverServices
-    if (serverServices !== legacyServerServices) {
+    // Nitro v3 (Nuxt 5) runs the `nuxt/server` adapter, older hosts and @nuxt/kit < 4.7 the h3 v1 one
+    const nitro2Adapter = resolve('./runtime/server/adapters/nitro2')
+    const serverAdapter = kit.resolveServerVariant?.({
+      nuxt: resolve('./runtime/server/adapters/nuxt'),
+      nitro2: nitro2Adapter,
+    }) ?? nitro2Adapter
+    // The server helpers and the server plugin of the app import it
+    nuxt.options.alias['#supabase/server-adapter'] = serverAdapter
+    if (serverAdapter !== nitro2Adapter) {
       // Nitro v3 dev otherwise loads its `module` build, which Node cannot import
       nuxt.options.build.transpile.push('@supabase/ssr')
     }
@@ -343,7 +343,8 @@ export default defineNuxtModule<ModuleOptions>({
       nitroConfig.externals = defu(typeof nitroConfig.externals === 'object' ? nitroConfig.externals : {}, {
         inline: [resolve('./runtime')],
       })
-      nitroConfig.alias['#supabase/server'] = serverServices
+      nitroConfig.alias['#supabase/server'] = resolve('./runtime/server/services')
+      nitroConfig.alias['#supabase/server-adapter'] = serverAdapter
       nitroConfig.alias['#supabase/database'] = resolve(nitroConfig.buildDir!, 'types/supabase-database')
     })
 
@@ -352,11 +353,13 @@ export default defineNuxtModule<ModuleOptions>({
       getContents: () =>
         [
           'declare module \'#supabase/server\' {',
-          `  const serverSupabaseClient: typeof import('${serverServices}').serverSupabaseClient`,
-          `  const serverSupabaseServiceRole: typeof import('${serverServices}').serverSupabaseServiceRole`,
-          `  const serverSupabaseUser: typeof import('${serverServices}').serverSupabaseUser`,
-          `  const serverSupabaseSession: typeof import('${serverServices}').serverSupabaseSession`,
-          `  const serverSupabaseMfa: typeof import('${serverServices}').serverSupabaseMfa`,
+          `  const serverSupabaseClient: typeof import('${resolve('./runtime/server/services')}').serverSupabaseClient`,
+          `  const serverSupabaseServiceRole: typeof import('${resolve(
+            './runtime/server/services',
+          )}').serverSupabaseServiceRole`,
+          `  const serverSupabaseUser: typeof import('${resolve('./runtime/server/services')}').serverSupabaseUser`,
+          `  const serverSupabaseSession: typeof import('${resolve('./runtime/server/services')}').serverSupabaseSession`,
+          `  const serverSupabaseMfa: typeof import('${resolve('./runtime/server/services')}').serverSupabaseMfa`,
           '}',
         ].join('\n'),
     })

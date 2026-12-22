@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest'
-import { serverSupabaseClient } from '../src/runtime/server/portable'
+import { serverSupabaseClient } from '../src/runtime/server/services'
 
+vi.mock('#supabase/server-adapter', () => import('../src/runtime/server/adapters/nuxt'))
 vi.mock('nuxt/server', async importOriginal => ({
   ...await importOriginal<typeof import('nuxt/server')>(),
   useRuntimeConfig: () => ({ public: { supabase: {
@@ -14,7 +15,7 @@ vi.mock('nuxt/server', async importOriginal => ({
 
 const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url')
 
-it('refreshes the session from the request cookie and writes it to the response headers', async () => {
+it('refreshes the session from the request cookie and writes it to the response headers on `nuxt/server`', async () => {
   const expiresAt = Math.floor(Date.now() / 1000)
   const refreshed = { access_token: 'new-token', refresh_token: 'r2', token_type: 'bearer', expires_in: 3600, expires_at: expiresAt + 3600, user: { id: 'u1' } }
   const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json(refreshed))
