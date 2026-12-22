@@ -1,14 +1,16 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createServerClient, parseCookieHeader } from '@supabase/ssr'
+import { getHeader, type H3Event } from 'h3'
 import { fetchWithRetry } from '../../utils/fetch-retry'
 import { withTimezoneHeader } from '../../utils/timezone'
+import { setCookies } from '../../utils/cookies'
 import type { CookieOptions } from '#app'
-import { getCookieHeader, getRuntimeConfig, setCookies, type ServerEvent } from '#supabase/server-adapter'
+import { useRuntimeConfig } from '#imports'
 import type { Database } from '#build/types/supabase-database'
 
 export const serverSupabaseClient: <T = Database>(
-  event: ServerEvent,
-) => Promise<SupabaseClient<T>> = async <T = Database>(event: ServerEvent) => {
+  event: H3Event,
+) => Promise<SupabaseClient<T>> = async <T = Database>(event: H3Event) => {
   // No need to recreate client if exists in request context
   if (!event.context._supabaseClient) {
     // get settings from runtime config
@@ -19,12 +21,12 @@ export const serverSupabaseClient: <T = Database>(
       cookieOptions,
       clientOptions: { auth = {}, global = {} },
       timezone,
-    } = getRuntimeConfig(event).public.supabase
+    } = useRuntimeConfig(event).public.supabase
 
     event.context._supabaseClient = createServerClient(url, key, {
       auth,
       cookies: {
-        getAll: () => parseCookieHeader(getCookieHeader(event) ?? ''),
+        getAll: () => parseCookieHeader(getHeader(event, 'Cookie') ?? ''),
         setAll: (
           cookies: { name: string, value: string, options: CookieOptions }[],
           headers: Record<string, string>,

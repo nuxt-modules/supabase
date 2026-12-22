@@ -1,9 +1,10 @@
 import { createServerClient, parseCookieHeader } from '@supabase/ssr'
+import { getHeader } from 'h3'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { fetchWithRetry } from '../utils/fetch-retry'
 import { withTimezoneHeader } from '../utils/timezone'
+import { setCookies } from '../utils/cookies'
 import { serverSupabaseUser, serverSupabaseSession } from '../server/services'
-import { getCookieHeader, setCookies } from '#supabase/server-adapter'
 import { useSupabaseSession } from '../composables/useSupabaseSession'
 import { useSupabaseUser } from '../composables/useSupabaseUser'
 import { needsFactorsForDecision, resolveAuthGuard } from '../utils/mfa'
@@ -33,7 +34,7 @@ export default defineNuxtPlugin({
     const client = createServerClient(url, key, {
       ...clientOptions,
       cookies: {
-        getAll: () => parseCookieHeader(getCookieHeader(event) ?? ''),
+        getAll: () => parseCookieHeader(getHeader(event, 'Cookie') ?? ''),
         setAll: (
           cookies: { name: string, value: string, options: CookieOptions }[],
           headers: Record<string, string>,

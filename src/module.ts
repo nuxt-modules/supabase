@@ -323,15 +323,8 @@ export default defineNuxtModule<ModuleOptions>({
     // Add composables imports
     addImportsDir(resolve('./runtime/composables'))
 
-    // Nitro v3 (Nuxt 5) runs the `nuxt/server` adapter, older hosts and @nuxt/kit < 4.7 the h3 v1 one
-    const nitro2Adapter = resolve('./runtime/server/adapters/nitro2')
-    const serverAdapter = kit.resolveServerVariant?.({
-      nuxt: resolve('./runtime/server/adapters/nuxt'),
-      nitro2: nitro2Adapter,
-    }) ?? nitro2Adapter
-    // The server helpers and the server plugin of the app import it
-    nuxt.options.alias['#supabase/server-adapter'] = serverAdapter
-    if (serverAdapter !== nitro2Adapter) {
+    // Older @nuxt/kit versions lack `getNitroVersion`, their hosts run Nitro v2
+    if (kit.getNitroVersion?.() === 3) {
       // Nitro v3 dev otherwise loads its `module` build, which Node cannot import
       nuxt.options.build.transpile.push('@supabase/ssr')
     }
@@ -343,8 +336,8 @@ export default defineNuxtModule<ModuleOptions>({
       nitroConfig.externals = defu(typeof nitroConfig.externals === 'object' ? nitroConfig.externals : {}, {
         inline: [resolve('./runtime')],
       })
-      nitroConfig.alias['#supabase/server'] = resolve('./runtime/server/services')
-      nitroConfig.alias['#supabase/server-adapter'] = serverAdapter
+      // A file, not a directory, so Nuxt 5's Nitro v2 compatibility layer follows it to the helpers
+      nitroConfig.alias['#supabase/server'] = resolve('./runtime/server/services/index')
       nitroConfig.alias['#supabase/database'] = resolve(nitroConfig.buildDir!, 'types/supabase-database')
     })
 
