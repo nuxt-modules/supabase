@@ -1,13 +1,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@supabase/supabase-js'
 import { fetchWithRetry } from '../../utils/fetch-retry'
-import type { H3Event } from 'h3'
-import { useRuntimeConfig } from '#imports'
+import { getRuntimeConfig, type ServerEvent } from '#supabase/server-adapter'
 import type { Database } from '#build/types/supabase-database'
 import type { ModuleOptions } from '../../../module'
 
-export const serverSupabaseServiceRole: <T = Database>(event: H3Event) => SupabaseClient<T> = <T = Database>(event: H3Event) => {
-  const config = useRuntimeConfig(event)
+export const serverSupabaseServiceRole: <T = Database>(event: ServerEvent) => SupabaseClient<T> = <T = Database>(event: ServerEvent) => {
+  const config = getRuntimeConfig(event)
   const secretKey = (config.supabase as ModuleOptions).secretKey
   const serviceKey = (config.supabase as ModuleOptions).serviceKey
   const url = config.public.supabase.url

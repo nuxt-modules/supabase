@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import { defu } from 'defu'
 import { relative } from 'pathe'
 import { defineNuxtModule, addPlugin, createResolver, addTemplate, useLogger, addImportsDir, extendViteConfig } from '@nuxt/kit'
+import * as kit from '@nuxt/kit'
 import type { CookieOptions } from 'nuxt/app'
 import type { SupabaseClientOptions } from '@supabase/supabase-js'
 import type { NitroConfig, NitroRouteConfig } from 'nitropack'
@@ -322,6 +323,18 @@ export default defineNuxtModule<ModuleOptions>({
     // Add composables imports
     addImportsDir(resolve('./runtime/composables'))
 
+    // Nitro v2 hosts and older @nuxt/kit versions get the h3 adapter, other server runtimes the `nuxt/server` one
+    const nitro2Adapter = resolve('./runtime/server/adapters/nitro2')
+    const serverAdapter = kit.resolveServerVariant?.({
+      nuxt: resolve('./runtime/server/adapters/nuxt'),
+      nitro2: nitro2Adapter,
+    }) ?? nitro2Adapter
+    nuxt.options.alias['#supabase/server-adapter'] = serverAdapter
+    // Nitro v3 dev otherwise loads the `module` build of `@supabase/ssr`, which Node cannot import
+    if (serverAdapter !== nitro2Adapter) {
+      nuxt.options.build.transpile.push('@supabase/ssr')
+    }
+
     nuxt.hook('nitro:config', (nitroConfig) => {
       nitroConfig.alias = nitroConfig.alias || {}
 
@@ -330,6 +343,7 @@ export default defineNuxtModule<ModuleOptions>({
         inline: [resolve('./runtime')],
       })
       nitroConfig.alias['#supabase/server'] = resolve('./runtime/server/services')
+      nitroConfig.alias['#supabase/server-adapter'] = serverAdapter
       nitroConfig.alias['#supabase/database'] = resolve(nitroConfig.buildDir!, 'types/supabase-database')
     })
 
