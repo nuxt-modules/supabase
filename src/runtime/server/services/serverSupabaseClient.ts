@@ -1,9 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createServerClient, parseCookieHeader } from '@supabase/ssr'
-import { getHeader, type H3Event } from 'h3'
+import type { H3Event } from 'h3'
 import { fetchWithRetry } from '../../utils/fetch-retry'
 import { withTimezoneHeader } from '../../utils/timezone'
-import { setCookies } from '../../utils/cookies'
+import { getCookieHeader, setCookies } from './cookies'
 import type { CookieOptions } from '#app'
 import { useRuntimeConfig } from '#imports'
 import type { Database } from '#build/types/supabase-database'
@@ -26,7 +26,7 @@ export const serverSupabaseClient: <T = Database>(
     event.context._supabaseClient = createServerClient(url, key, {
       auth,
       cookies: {
-        getAll: () => parseCookieHeader(getHeader(event, 'Cookie') ?? ''),
+        getAll: () => parseCookieHeader(getCookieHeader(event) ?? ''),
         setAll: (
           cookies: { name: string, value: string, options: CookieOptions }[],
           headers: Record<string, string>,

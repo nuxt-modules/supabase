@@ -1,5 +1,7 @@
-import { setCookie, setHeader, type H3Event } from 'h3'
+import { getHeader, setCookie, setHeader, type H3Event } from 'h3'
 import type { CookieOptions } from '#app'
+
+export const getCookieHeader = (event: H3Event) => getHeader(event, 'Cookie')
 
 export function setCookies(
   event: H3Event,

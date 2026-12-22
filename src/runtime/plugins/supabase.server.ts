@@ -1,10 +1,10 @@
 import { createServerClient, parseCookieHeader } from '@supabase/ssr'
-import { getHeader } from 'h3'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { fetchWithRetry } from '../utils/fetch-retry'
 import { withTimezoneHeader } from '../utils/timezone'
-import { setCookies } from '../utils/cookies'
-import { serverSupabaseUser, serverSupabaseSession } from '../server/services'
+// The module points this alias to the helpers of the host's server runtime
+import { serverSupabaseUser, serverSupabaseSession } from '#supabase/server'
+import { getCookieHeader, setCookies } from '#supabase/server/cookies'
 import { useSupabaseSession } from '../composables/useSupabaseSession'
 import { useSupabaseUser } from '../composables/useSupabaseUser'
 import { needsFactorsForDecision, resolveAuthGuard } from '../utils/mfa'
@@ -34,7 +34,7 @@ export default defineNuxtPlugin({
     const client = createServerClient(url, key, {
       ...clientOptions,
       cookies: {
-        getAll: () => parseCookieHeader(getHeader(event, 'Cookie') ?? ''),
+        getAll: () => parseCookieHeader(getCookieHeader(event) ?? ''),
         setAll: (
           cookies: { name: string, value: string, options: CookieOptions }[],
           headers: Record<string, string>,
