@@ -324,7 +324,8 @@ export default defineNuxtModule<ModuleOptions>({
     addImportsDir(resolve('./runtime/composables'))
 
     // Older @nuxt/kit versions lack `getNitroVersion`, their hosts run Nitro v2
-    if (kit.getNitroVersion?.() === 3) {
+    const nitroV3 = kit.getNitroVersion?.() === 3
+    if (nitroV3) {
       // Nitro v3 dev otherwise loads its `module` build, which Node cannot import
       nuxt.options.build.transpile.push('@supabase/ssr')
     }
@@ -336,7 +337,8 @@ export default defineNuxtModule<ModuleOptions>({
       nitroConfig.externals = defu(typeof nitroConfig.externals === 'object' ? nitroConfig.externals : {}, {
         inline: [resolve('./runtime')],
       })
-      nitroConfig.alias['#supabase/server'] = resolve('./runtime/server/services')
+      // On Nitro v3, a file lets Nuxt's Nitro v2 compatibility layer reach the helpers before nuxt/nuxt#37682
+      nitroConfig.alias['#supabase/server'] = resolve(nitroV3 ? './runtime/server/services/index' : './runtime/server/services')
       nitroConfig.alias['#supabase/database'] = resolve(nitroConfig.buildDir!, 'types/supabase-database')
     })
 
