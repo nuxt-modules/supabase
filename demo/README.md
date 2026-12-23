@@ -1,82 +1,75 @@
-# Todo list example using Supabase and Nuxt
+# Nuxt Supabase todo list
 
-[![n3-supabase-demo](https://supabase-demo-gamma.vercel.app/demo.png)](https://supabase-demo-gamma.vercel.app)
+[Try it live](https://supabase-demo-gamma.vercel.app) · [Run locally](#setup) · [Module docs](https://supabase.nuxtjs.org)
 
-Live demo: https://supabase-demo-gamma.vercel.app
+Sign in with email or GitHub. Add a task in the [table editor](./app/pages/index.vue), then open **Server route** to see the same rows as JSON from [`GET /api/tasks`](./server/api/tasks.ts).
 
-Sign in with email or GitHub to manage tasks in a Supabase table editor view, or inspect the same rows from a server route using `serverSupabaseClient`. Database actions play short sounds that you can mute in the footer.
-
-- Frontend:
-  - [Nuxt](https://nuxt.com/)
-  - [Nuxt UI](https://ui.nuxt.com/) with a Supabase Studio theme
-  - [`@nuxtjs/supabase`](https://github.com/nuxt-modules/supabase) for authentication and client queries
-- Backend:
-  - [Supabase](https://supabase.com/dashboard) for hosted Postgres and Auth
+<a href="https://supabase-demo-gamma.vercel.app">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./public/demo.png">
+    <img src="../docs/public/demo-light.png" width="710" alt="Supabase table editor with two of three tasks completed">
+  </picture>
+</a>
 
 ## Setup
 
-Make sure to install the dependencies
+The demo uses the local `@nuxtjs/supabase` module. From the repository root, install dependencies and prepare the module:
 
 ```bash
-pnpm i
+pnpm install
+pnpm dev:prepare
 ```
 
-### Supabase Setup
+### Create the tasks table
 
-Create a project on [Supabase](https://supabase.com).
-
-In your Supabase project, make sure to create the `tasks` table with the following fields:
-
-![tasks_table](https://user-images.githubusercontent.com/7290030/159882068-c88b96da-6e2f-4d9b-8523-4a4270b1b05e.png)
-
-You can run the following query to create the `tasks` table in your SQL Editor:
+Create a [Supabase project](https://supabase.com/dashboard) and run this SQL in the SQL Editor. Row Level Security limits each signed-in user to their own tasks.
 
 ```sql
-CREATE TABLE tasks (
-  id SERIAL PRIMARY KEY,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-  "user" UUID NOT NULL,
-  title TEXT,
-  completed BOOLEAN DEFAULT FALSE
+create table public.tasks (
+  id serial primary key,
+  created_at timestamptz not null default now(),
+  "user" uuid not null references auth.users on delete cascade,
+  title text,
+  completed boolean default false
 );
+
+alter table public.tasks enable row level security;
+grant select, insert, update, delete on public.tasks to authenticated;
+grant usage on sequence public.tasks_id_seq to authenticated;
+
+create policy "Manage own tasks" on public.tasks
+  for all to authenticated
+  using ((select auth.uid()) = "user")
+  with check ((select auth.uid()) = "user");
 ```
 
-Go to your supabase project settings, API section and get the project API key and url and fill the `.env` with them:
+### Connect the demo
 
+Copy your project URL and publishable key from Supabase into `demo/.env`:
+
+```dotenv
+NUXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
+NUXT_PUBLIC_SUPABASE_KEY=<publishable-key>
 ```
-NUXT_PUBLIC_SUPABASE_URL="https://example.supabase.co"
-NUXT_PUBLIC_SUPABASE_KEY="<your_key>"
-```
 
-### GitHub Oauth Setup
+Email sign-up works without GitHub. If email confirmation is enabled, confirm your address before signing in.
 
-Create a GitHub Oauth Application on https://github.com/settings/applications/new
-
-Grant read access to Email addresses under User Permissions
-
-With homepage url being http://localhost:3000
-
-For the callback url, please refer to https://supabase.com/docs/guides/auth/auth-github#find-your-callback-url
-
-Then, enable the GitHub Oauth Provider in your Supabase project (Authentication -> Settings):
-
-![oauth_github](https://user-images.githubusercontent.com/904724/160397056-53099b19-1673-402d-86a2-4c18618a6ab3.png)
-
+For GitHub sign-in, follow [Supabase’s GitHub OAuth guide](https://supabase.com/docs/guides/auth/social-login/auth-github). Use the Supabase callback URL in GitHub. In Supabase, add `http://localhost:3000/confirm` to **Authentication → URL Configuration → Redirect URLs**.
 
 ## Development
 
-Start the development server on http://localhost:3000
+From the repository root, start the demo and open <http://localhost:3000>:
 
 ```bash
-pnpm dev
+pnpm -C demo dev
 ```
 
 ## Production
 
-Build the application for production:
+Build the demo from the repository root:
 
 ```bash
-pnpm build
+pnpm -C demo build
 ```
 
-Checkout the [deployment documentation](https://nuxt.com/deploy).
+For hosting options, see the [Nuxt deployment guide](https://nuxt.com/deploy).
