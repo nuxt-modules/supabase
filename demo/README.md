@@ -1,16 +1,17 @@
-# Todo list example using Supabase and Nuxt 3
+# Todo list example using Supabase and Nuxt
 
 [![n3-supabase-demo](https://supabase-demo-gamma.vercel.app/demo.png)](https://supabase-demo-gamma.vercel.app)
 
 Live demo: https://supabase-demo-gamma.vercel.app
 
+Sign in with email or GitHub to manage tasks in a Supabase table editor view, or inspect the same rows from a server route using `serverSupabaseClient`. Database actions play short sounds that you can mute in the footer.
+
 - Frontend:
-  - [Nuxt 3](https://nuxt.com/) - The Vue Framework for Web Architects
-  - [Nuxt UI](https://ui.nuxt.com/) for components
-  - [TailwindCSS](https://tailwindcss.com/) for styling and layout.
-  - [Supabase Module](https://github.com/nuxt-modules/supabase) for user management and supabase data client.
+  - [Nuxt](https://nuxt.com/)
+  - [Nuxt UI](https://ui.nuxt.com/) with a Supabase Studio theme
+  - [`@nuxtjs/supabase`](https://github.com/nuxt-modules/supabase) for authentication and client queries
 - Backend:
-  - [app.supabase.io](https://app.supabase.com/): hosted Postgres database with restful API for usage with Supabase.js.
+  - [Supabase](https://supabase.com/dashboard) for hosted Postgres and Auth
 
 ## Setup
 

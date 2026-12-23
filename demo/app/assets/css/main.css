@@ -1,0 +1,87 @@
+@import "tailwindcss";
+@import "@nuxt/ui";
+
+@theme static {
+  --font-sans: 'Inter', sans-serif;
+  --font-mono: 'Source Code Pro', monospace;
+
+  --color-brand-50: #effcf6;
+  --color-brand-100: #d8f7e9;
+  --color-brand-200: #b3eed4;
+  --color-brand-300: #7fe2b8;
+  --color-brand-400: #56d79f;
+  --color-brand-500: #3ecf8e;
+  --color-brand-600: #24b47e;
+  --color-brand-700: #1a8f63;
+  --color-brand-800: #18714f;
+  --color-brand-900: #165d43;
+  --color-brand-950: #073424;
+
+  --color-night: #1c1c1c;
+}
+
+:root {
+  --ui-container: 46rem;
+  --ui-primary: var(--ui-color-primary-500);
+
+  --ui-bg: #fcfcfc;
+  --ui-bg-muted: #f8f8f8;
+  --ui-bg-elevated: #ffffff;
+  --ui-bg-accented: #ededed;
+
+  --ui-text-dimmed: #9a9a9a;
+  --ui-text-muted: #707070;
+  --ui-text-toned: #525252;
+  --ui-text: #212121;
+  --ui-text-highlighted: #171717;
+
+  --ui-border: #dfdfdf;
+  --ui-border-muted: #ededed;
+  --ui-border-accented: #c7c7c7;
+}
+
+.dark {
+  --ui-primary: var(--ui-color-primary-500);
+
+  --ui-bg: #121212;
+  --ui-bg-muted: #1f1f1f;
+  --ui-bg-elevated: #171717;
+  --ui-bg-accented: #2a2a2a;
+
+  --ui-text-dimmed: #707070;
+  --ui-text-muted: #898989;
+  --ui-text-toned: #b4b4b4;
+  --ui-text: #ededed;
+  --ui-text-highlighted: #fafafa;
+
+  --ui-border: #2e2e2e;
+  --ui-border-muted: #242424;
+  --ui-border-accented: #3e3e3e;
+}
+
+.row-enter-active {
+  animation: row-insert 1.4s ease-out;
+}
+
+.row-leave-active {
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.row-leave-to {
+  opacity: 0;
+  transform: translateX(0.5rem);
+}
+
+@keyframes row-insert {
+  from {
+    background-color: color-mix(in oklab, var(--ui-primary) 25%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row-enter-active,
+  .row-leave-active {
+    animation: none;
+    transition: none;
+  }
+}
