@@ -345,6 +345,10 @@ export default defineNuxtModule<ModuleOptions>({
       nitroConfig.alias['#supabase/server'] = resolve('./runtime/server/services')
       nitroConfig.alias['#supabase/server-adapter'] = serverAdapter
       nitroConfig.alias['#supabase/database'] = resolve(nitroConfig.buildDir!, 'types/supabase-database')
+      // Nitro v3 otherwise inlines the CJS `main` build, which requires its dependencies as `file://` URLs that Node cannot load
+      if (serverAdapter !== nitro2Adapter) {
+        nitroConfig.alias['@supabase/ssr'] = fileURLToPath(import.meta.resolve('@supabase/ssr/dist/module/index.js'))
+      }
     })
 
     addTemplate({
