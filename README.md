@@ -13,7 +13,7 @@
 - [✨ &nbsp;Changelog](https://supabase.nuxtjs.org/changelog)
 - [📖 &nbsp;Read the documentation](https://supabase.nuxtjs.org)
 - [▶ &nbsp;Video](https://www.youtube.com/watch?v=jIyiRT6zT8Q)
-- [👾 &nbsp;Demo](./demo)
+- [👾 &nbsp;Demo](https://supabase.nuxtjs.org/getting-started/demo) · [Source](./demo) · [Run locally](./demo/README.md#setup)
 
 ## Features
 
