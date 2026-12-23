@@ -4,7 +4,8 @@ import { createError, useRuntimeConfig, type RequestEvent } from 'nuxt/server'
 
 export type ServerEvent = RequestEvent
 
-export const getRuntimeConfig = () => useRuntimeConfig()
+// Takes the event to match the nitro2 adapter, which the shared services call it with
+export const getRuntimeConfig = (_event: ServerEvent) => useRuntimeConfig()
 
 export const createAuthError = (message: string) => createError({ statusText: message })
 

@@ -9,6 +9,7 @@
   ],
   "include": [
     "src",
+    "test/server-adapters.test-d.ts",
     ".nuxt/nuxt.d.ts",
   ],
 }
