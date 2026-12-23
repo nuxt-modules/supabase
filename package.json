@@ -1,6 +1,6 @@
 {
   "name": "@nuxtjs/supabase",
-  "version": "2.2.1",
+  "version": "2.2.2",
   "description": "Supabase module for Nuxt",
   "repository": {
     "type": "git",
@@ -35,7 +35,7 @@
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
-    "@supabase/supabase-js": "^2.120.1",
+    "@supabase/supabase-js": "^2.121.0",
     "defu": "^6.1.7",
     "h3": "^1.15.11",
     "pathe": "^2.0.3"

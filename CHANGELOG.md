@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.2.2](https://github.com/nuxt-modules/supabase/compare/v2.2.1...v2.2.2) (2026-12-23)
+
+### Bug Fixes
+
+* **server:** accept the event in the nuxt/server adapter's runtime config getter ([#677](https://github.com/nuxt-modules/supabase/issues/677)) ([ed56543](https://github.com/nuxt-modules/supabase/commit/ed56543704d3404f3209e0f2b17b34bebd6dead5))
+* **server:** bundle the esm build of `@supabase/ssr` on nitro v3 ([#676](https://github.com/nuxt-modules/supabase/issues/676)) ([5180b8f](https://github.com/nuxt-modules/supabase/commit/5180b8ffb46a16c7216be917551249d9888af12e))
+* **server:** support nitro v3 without nitroLegacy ([#674](https://github.com/nuxt-modules/supabase/issues/674)) ([f001321](https://github.com/nuxt-modules/supabase/commit/f0013213bdfc47d4a62e829511076553f7215c9e))
+
 ## [2.2.1](https://github.com/nuxt-modules/supabase/compare/v2.2.0...v2.2.1) (2026-12-21)
 
 ### Bug Fixes
