@@ -1,4 +1,4 @@
-import { createError } from 'h3'
+import { createError, defineEventHandler } from 'nuxt/server'
 import { serverSupabaseUser, serverSupabaseClient } from '#supabase/server'
 
 export default defineEventHandler(async (event) => {

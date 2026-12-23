@@ -6,6 +6,7 @@ packages:
 
 overrides:
   h3: ^1.15.11
+  nitro>h3: ^2.1.1
 
 allowBuilds:
   '@parcel/watcher': false
