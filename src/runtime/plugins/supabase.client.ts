@@ -84,48 +84,61 @@ export default defineNuxtPlugin({
       }
     }
 
-    // Restore session and user state from storage before auth middleware runs,
-    // when not already hydrated by the server plugin (covers SPA mode).
-    if (!currentSession.value) {
-      const { data } = await client.auth.getSession().catch(() => ({ data: { session: null } }))
-      if (data.session) {
-        currentSession.value = data.session
-        currentUser.value = await readClaims()
+    const initializeAuth = async () => {
+      if (!currentSession.value) {
+        const { data } = await client.auth.getSession().catch(() => ({ data: { session: null } }))
+        if (data.session) {
+          currentSession.value = data.session
+          currentUser.value = await readClaims()
+        }
       }
-    }
 
-    if (isHydrating()) {
-      nuxtApp.hook('app:suspense:resolve', () => {
-        if (currentSession.value && 'user' in currentSession.value) restoreMfa()
+      if (isHydrating()) {
+        nuxtApp.hook('app:suspense:resolve', () => {
+          if (currentSession.value && 'user' in currentSession.value) restoreMfa()
+        })
+      }
+      else if (currentSession.value) restoreMfa()
+
+      // Populate user before each page load to ensure the user state is correctly set before the page is rendered
+      nuxtApp.hook('page:start', async () => {
+        currentUser.value = await readClaims()
+      })
+
+      client.auth.onAuthStateChange((event: AuthChangeEvent, session: Session | null) => {
+        // Keep the server's MFA state during hydration.
+        if (!session || (event !== 'INITIAL_SESSION' && !isHydrating())) {
+          currentMfa.value = mfaStateFromSession(session)
+        }
+
+        if (JSON.stringify(currentSession.value) !== JSON.stringify(session)) {
+          currentSession.value = session
+          if (session?.user) {
+            readClaims(session.access_token).then((claims) => {
+              currentUser.value = claims
+            })
+          }
+          else {
+            currentUser.value = null
+          }
+        }
+
+        if (event === 'INITIAL_SESSION' && !isHydrating()) restoreMfa()
       })
     }
-    else if (currentSession.value) restoreMfa()
 
-    // Populate user before each page load to ensure the user state is correctly set before the page is rendered
-    nuxtApp.hook('page:start', async () => {
-      currentUser.value = await readClaims()
-    })
-
-    // Updates the session and user states through auth events
-    client.auth.onAuthStateChange((event: AuthChangeEvent, session: Session | null) => {
-      // Keep the server's MFA state during hydration.
-      if (!session || (event !== 'INITIAL_SESSION' && !isHydrating())) {
-        currentMfa.value = mfaStateFromSession(session)
-      }
-
-      if (JSON.stringify(currentSession.value) !== JSON.stringify(session)) {
-        currentSession.value = session
-        if (session?.user) {
-          readClaims(session.access_token).then((claims) => {
-            currentUser.value = claims
-          })
-        }
-        else {
-          currentUser.value = null
-        }
-      }
-
-      if (event === 'INITIAL_SESSION' && !isHydrating()) restoreMfa()
-    })
+    // ISR renders anonymously. Even INITIAL_SESSION must wait until Vue has hydrated that markup.
+    if (isHydrating() && nuxtApp.payload.state.supabaseIsr) {
+      let initialized: Promise<void> | undefined
+      const initializeOnce = () => initialized ??= initializeAuth()
+      nuxtApp.hook('app:suspense:resolve', initializeOnce)
+      // A navigation can start before that, its middleware needs the session. The initial navigation is done by now.
+      nuxtApp.hook('app:beforeMount', () => {
+        nuxtApp.hook('page:loading:start', initializeOnce)
+      })
+    }
+    else {
+      await initializeAuth()
+    }
   },
 }) as Plugin<{ client: SupabaseClient }>
