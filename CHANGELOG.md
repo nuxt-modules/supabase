@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.2.3](https://github.com/nuxt-modules/supabase/compare/v2.2.2...v2.2.3) (2026-12-24)
+
+### Bug Fixes
+
+* **auth:** prevent session leak on ISR routes ([bc59e53](https://github.com/nuxt-modules/supabase/commit/bc59e537bc3ba1c97c6545004802f95a7852904a))
+* **module:** apply db options on the server and keep the status of auth errors ([#682](https://github.com/nuxt-modules/supabase/issues/682)) ([269946d](https://github.com/nuxt-modules/supabase/commit/269946d96760af3625af4ca0f8321af6b9921ee5))
+
+### Features
+
+* **demo:** rebuild with nuxt 5, nuxt ui v4 and supabase design ([#673](https://github.com/nuxt-modules/supabase/issues/673)) ([fe6dcbb](https://github.com/nuxt-modules/supabase/commit/fe6dcbb3f0be0f30fa7e59da2b68a48b6514ecdc))
+
 ## [2.2.2](https://github.com/nuxt-modules/supabase/compare/v2.2.1...v2.2.2) (2026-12-23)
 
 ### Bug Fixes
