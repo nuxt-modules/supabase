@@ -2,12 +2,11 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { beforeAll, describe, expect, it } from 'vitest'
 
-const fixtureDir = fileURLToPath(new URL('./fixtures/database-types', import.meta.url))
-
-function run(command: string, args: string[]) {
+function run(fixture: string, buildDir: string, command: string, args: string[]) {
   const result = spawnSync('pnpm', ['exec', command, ...args], {
-    cwd: fixtureDir,
+    cwd: fileURLToPath(new URL(`./fixtures/${fixture}`, import.meta.url)),
     encoding: 'utf8',
+    env: { ...process.env, TEST_BUILD_DIR: buildDir },
     shell: process.platform === 'win32',
   })
   return { status: result.status, output: `${result.stdout}${result.stderr}` }
@@ -21,16 +20,20 @@ function fixtureTypeErrors(output: string) {
     .filter(line => /error TS\d+/.test(line) && !line.startsWith('../'))
 }
 
-describe('database types', () => {
+describe.each([
+  ['database types', 'database-types', '.nuxt'],
+  ['database types with a nested `buildDir`', 'database-types', '.nuxt/nested/build'],
+  ['clients without a types file', 'database-types-missing', '.nuxt'],
+])('%s', (_name, fixture, buildDir) => {
   beforeAll(() => {
-    const { status, output } = run('nuxi', ['prepare'])
+    const { status, output } = run(fixture, buildDir, 'nuxi', ['prepare'])
     expect(status, output).toBe(0)
   }, 120_000)
 
   // The app context matters for the client side of API routes: `$fetch` and `useFetch` infer
   // their result from the server handler, type-checked with the app tsconfig (#535)
-  it.each(['app', 'server'])('are inferred in the %s context', (context) => {
-    const { status, output } = run('vue-tsc', ['--noEmit', '-p', `.nuxt/tsconfig.${context}.json`])
+  it.each(['app', 'server'])('are typed correctly in the %s context', (context) => {
+    const { status, output } = run(fixture, buildDir, 'vue-tsc', ['--noEmit', '-p', `${buildDir}/tsconfig.${context}.json`])
     // A failing run without any type error means vue-tsc did not run at all
     if (status !== 0) {
       expect(output, output).toMatch(/error TS\d+/)

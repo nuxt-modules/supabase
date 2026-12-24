@@ -1,4 +1,5 @@
 import type { CookieRef } from 'nuxt/app'
+import { defaultCookiePrefix } from '../utils/cookie-prefix'
 import { useRuntimeConfig, useCookie } from '#imports'
 
 export interface UseSupabaseCookieRedirectReturn {
@@ -16,9 +17,10 @@ export interface UseSupabaseCookieRedirectReturn {
 export const useSupabaseCookieRedirect = (): UseSupabaseCookieRedirectReturn => {
   const config = useRuntimeConfig().public.supabase
 
-  // Use cookiePrefix if saveRedirectToCookie is true, otherwise fallback to the deprecated cookieName
+  // Use cookiePrefix if saveRedirectToCookie is true, otherwise fallback to the deprecated cookieName.
+  // The module can only set the default cookiePrefix if the URL is known at build time.
   const prefix = config.redirectOptions.saveRedirectToCookie
-    ? config.cookiePrefix
+    ? config.cookiePrefix || defaultCookiePrefix(config.url)
     : config.cookieName
 
   const cookie: CookieRef<string | null> = useCookie(

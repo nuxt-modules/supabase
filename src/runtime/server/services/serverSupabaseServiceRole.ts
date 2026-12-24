@@ -9,7 +9,7 @@ export const serverSupabaseServiceRole: <T = Database>(event: ServerEvent) => Su
   const config = getRuntimeConfig(event)
   const secretKey = (config.supabase as ModuleOptions).secretKey
   const serviceKey = (config.supabase as ModuleOptions).serviceKey
-  const url = config.public.supabase.url
+  const { url, clientOptions: { db } } = config.public.supabase
 
   const serverKey = secretKey || serviceKey
 
@@ -26,6 +26,8 @@ export const serverSupabaseServiceRole: <T = Database>(event: ServerEvent) => Su
         persistSession: false,
         autoRefreshToken: false,
       },
+      // Only `db`, custom `auth` options or an `Authorization` header must not replace the secret key
+      db,
       global: {
         fetch: fetchWithRetry,
       },

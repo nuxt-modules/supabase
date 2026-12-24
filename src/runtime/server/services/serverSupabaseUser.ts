@@ -7,7 +7,7 @@ export const serverSupabaseUser = async (event: ServerEvent): Promise<JwtPayload
 
   const { data, error } = await client.auth.getClaims()
   if (error) {
-    throw createAuthError(error.message)
+    throw createAuthError(error)
   }
 
   return data?.claims ?? null

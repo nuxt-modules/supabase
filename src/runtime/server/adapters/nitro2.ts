@@ -1,5 +1,7 @@
 // Server helpers adapter for Nitro v2 and h3 v1
 import { createError, getHeader, setCookie, setHeader, type H3Event } from 'h3'
+import type { AuthError } from '@supabase/supabase-js'
+import { authErrorStatus } from '../../utils/auth-error'
 import type { CookieOptions } from '#app'
 import { useRuntimeConfig } from '#imports'
 
@@ -7,7 +9,7 @@ export type ServerEvent = H3Event
 
 export const getRuntimeConfig = (event: ServerEvent) => useRuntimeConfig(event)
 
-export const createAuthError = (message: string) => createError({ statusMessage: message })
+export const createAuthError = (error: AuthError) => createError({ statusCode: authErrorStatus(error), statusMessage: error.message })
 
 // The CDN serves the response of an `isr` route to every visitor, so it must not depend on the session of one of them.
 // Nitro removes the cookies for `swr` and `cache` itself, but not for `isr`.
