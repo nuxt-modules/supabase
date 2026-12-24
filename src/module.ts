@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url'
 import fs from 'node:fs'
 import { defu } from 'defu'
 import { relative } from 'pathe'
-import { defineNuxtModule, addPlugin, addServerHandler, createResolver, addTemplate, useLogger, addImportsDir, extendViteConfig } from '@nuxt/kit'
+import { defineNuxtModule, addPlugin, addServerHandler, addServerPlugin, createResolver, addTemplate, useLogger, addImportsDir, extendViteConfig } from '@nuxt/kit'
 import * as kit from '@nuxt/kit'
 import type { CookieOptions } from 'nuxt/app'
 import type { SupabaseClientOptions } from '@supabase/supabase-js'
@@ -331,6 +331,7 @@ export default defineNuxtModule<ModuleOptions>({
     }) ?? nitro2Adapter
     nuxt.options.alias['#supabase/server-adapter'] = serverAdapter
     addServerHandler({ middleware: true, handler: resolve('./runtime/server/middleware/isr') })
+    addServerPlugin(resolve(`./runtime/server/plugins/${serverAdapter === nitro2Adapter ? 'isr-nitro2' : 'isr-nitro3'}`))
     // Nitro v3 dev otherwise loads the `module` build of `@supabase/ssr`, which Node cannot import
     if (serverAdapter !== nitro2Adapter) {
       nuxt.options.build.transpile.push('@supabase/ssr')

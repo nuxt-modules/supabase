@@ -69,6 +69,22 @@ describe('session on `isr` routes', () => {
       expect(response.headers.getSetCookie()).toEqual([])
     })
 
+    it('is not part of the error page when a middleware of the app throws', async () => {
+      const { response, body } = await open('/isr/unknown-tenant')
+
+      expect(response.status).toBe(404)
+      expect(response.headers.get('netlify-cdn-cache-control')).toContain('public')
+      expect(body).toContain('Unknown tenant')
+      expect(body).not.toMatch(/alice@example\.com|refresh-|eyJ/)
+    })
+
+    it('still renders the error page of a normal page with the session', async () => {
+      const { response, body } = await open('/unknown-tenant')
+
+      expect(response.status).toBe(404)
+      expect(body).toContain('refresh-cookie')
+    })
+
     it.each([
       ['a normal page', '/page'],
       ['a page that opts out with `isr: false`', '/isr/disabled'],
