@@ -52,6 +52,12 @@ const { setup } = plugin as unknown as { setup: (nuxtApp: { provide: () => void 
 const flushPromises = () => new Promise(resolve => setTimeout(resolve))
 const pageStart = () => nuxtApp.hook.mock.calls.findLast(([name]) => name === 'page:start')![1] as () => Promise<void>
 
+async function callHook(hook: string) {
+  for (const [name, callback] of [...nuxtApp.hook.mock.calls]) {
+    if (name === hook) await callback()
+  }
+}
+
 function finishHydration() {
   nuxtApp.isHydrating = false
   for (const [name, callback] of nuxtApp.hook.mock.calls) {
@@ -89,6 +95,27 @@ describe('supabase client plugin auth state', () => {
     expect(session.value).toEqual(storedSession)
     expect(user.value?.sub).toBe('user-id')
     expect(mfa.value.nextLevel).toBe('aal2')
+  })
+
+  it('restores browser auth on ISR pages before the middleware of a navigation runs, but not for the initial one', async () => {
+    nuxtApp.payload.serverRendered = true
+    nuxtApp.payload.state.supabaseIsr = true
+    vi.clearAllMocks()
+    auth.getSession.mockResolvedValueOnce({ data: { session: storedSession }, error: null })
+    await setup({ provide: vi.fn() })
+
+    // The initial navigation runs its middleware while the page still has to hydrate
+    await callHook('page:loading:start')
+    expect(session.value).toBeNull()
+
+    await callHook('app:beforeMount')
+    await callHook('page:loading:start')
+    expect(session.value).toEqual(storedSession)
+
+    finishHydration()
+    await flushPromises()
+    expect(auth.getSession).toHaveBeenCalledTimes(1)
+    expect(auth.onAuthStateChange).toHaveBeenCalledTimes(1)
   })
 
   it('restores MFA before middleware runs in SPA mode', async () => {

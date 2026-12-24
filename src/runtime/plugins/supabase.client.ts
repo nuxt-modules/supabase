@@ -129,7 +129,13 @@ export default defineNuxtPlugin({
 
     // ISR renders anonymously. Even INITIAL_SESSION must wait until Vue has hydrated that markup.
     if (isHydrating() && nuxtApp.payload.state.supabaseIsr) {
-      nuxtApp.hook('app:suspense:resolve', initializeAuth)
+      let initialized: Promise<void> | undefined
+      const initializeOnce = () => initialized ??= initializeAuth()
+      nuxtApp.hook('app:suspense:resolve', initializeOnce)
+      // A navigation can start before that, its middleware needs the session. The initial navigation is done by now.
+      nuxtApp.hook('app:beforeMount', () => {
+        nuxtApp.hook('page:loading:start', initializeOnce)
+      })
     }
     else {
       await initializeAuth()
