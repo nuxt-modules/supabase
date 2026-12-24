@@ -2,7 +2,10 @@
 import { serializeCookieHeader, type CookieOptions } from '@supabase/ssr'
 import type { AuthError } from '@supabase/supabase-js'
 import { authErrorStatus } from '../../utils/auth-error'
+import { withoutCookies } from '../../utils/cookie-prefix'
 import { createError, useRuntimeConfig, type RequestEvent } from 'nuxt/server'
+
+export { defineEventHandler } from 'nuxt/server'
 
 export type ServerEvent = RequestEvent
 
@@ -16,6 +19,13 @@ export const createAuthError = (error: AuthError) => createError({ status: authE
 export const isIsrRoute = (event: ServerEvent) => !!(event.context?.routeRules as { isr?: unknown } | undefined)?.isr
 
 export const getCookieHeader = (event: ServerEvent) => isIsrRoute(event) ? undefined : event.req.headers.get('cookie') ?? undefined
+
+export function removeCookies(event: ServerEvent, prefix: string) {
+  const headers = new Headers(event.req.headers)
+  headers.set('cookie', withoutCookies(headers.get('cookie') ?? '', prefix))
+  // Some runtimes make the headers of an incoming request immutable
+  Object.defineProperty(event.req, 'headers', { value: headers, configurable: true })
+}
 
 export function setCookies(
   event: ServerEvent,

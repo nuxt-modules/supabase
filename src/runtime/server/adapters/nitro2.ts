@@ -2,8 +2,11 @@
 import { createError, getHeader, setCookie, setHeader, type H3Event } from 'h3'
 import type { AuthError } from '@supabase/supabase-js'
 import { authErrorStatus } from '../../utils/auth-error'
+import { withoutCookies } from '../../utils/cookie-prefix'
 import type { CookieOptions } from '#app'
 import { useRuntimeConfig } from '#imports'
+
+export { defineEventHandler } from 'h3'
 
 export type ServerEvent = H3Event
 
@@ -16,6 +19,13 @@ export const createAuthError = (error: AuthError) => createError({ statusCode: a
 export const isIsrRoute = (event: ServerEvent) => !!event.context._nitro?.routeRules?.isr
 
 export const getCookieHeader = (event: ServerEvent) => isIsrRoute(event) ? undefined : getHeader(event, 'Cookie')
+
+export function removeCookies(event: ServerEvent, prefix: string) {
+  const header = withoutCookies(event.node.req.headers.cookie ?? '', prefix)
+  event.node.req.headers.cookie = header
+  // h3 caches `event.headers`, an earlier middleware may have read it
+  event.headers.set('cookie', header)
+}
 
 export function setCookies(
   event: ServerEvent,

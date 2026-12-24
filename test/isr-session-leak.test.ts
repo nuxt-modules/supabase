@@ -55,6 +55,7 @@ describe('session on `isr` routes', () => {
     it.each([
       ['a page', '/isr/page', undefined],
       ['a page with an expired token', '/isr/page', 1],
+      ['a page that fetches an API route without `isr`', '/isr/fetch', undefined],
       ['an API route', '/api/isr', undefined],
       ['an API route with an expired token', '/api/isr', 1],
     ])('is not part of the response of %s', async (_name, path, expiresAt) => {
@@ -63,7 +64,7 @@ describe('session on `isr` routes', () => {
       expect(response.status).toBe(200)
       expect(response.headers.get('netlify-cdn-cache-control')).toContain('public')
       expect(body).toContain('signed out')
-      if (path === '/isr/page') expect(body).toContain('supabaseIsr')
+      if (path.startsWith('/isr/')) expect(body).toContain('supabaseIsr')
       expect(body).not.toMatch(/alice@example\.com|refresh-|eyJ/)
       expect(response.headers.getSetCookie()).toEqual([])
     })
@@ -81,6 +82,12 @@ describe('session on `isr` routes', () => {
       expect(body).toContain('refresh-cookie')
     })
 
+    it('is still forwarded to an API route fetched by a normal page', async () => {
+      const { body } = await open('/page/fetch')
+
+      expect(body).toContain('<p>alice@example.com</p>')
+    })
+
     it('still writes a refreshed session on a normal page', async () => {
       const { response } = await open('/page', 1)
 
@@ -96,10 +103,11 @@ describe('session on `isr` routes', () => {
       headers = new Headers()
     })
 
-    const nitro2Event = (routeRules?: object) => ({
+    const nitro2Event = (routeRules?: object, cookie = 'a=1') => ({
       context: { _nitro: { routeRules } },
+      headers: new Headers({ cookie }),
       node: {
-        req: { headers: { cookie: 'a=1' } },
+        req: { headers: { cookie } },
         res: {
           getHeader: (name: string) => headers.get(name) ?? undefined,
           removeHeader: (name: string) => headers.delete(name),
@@ -108,9 +116,9 @@ describe('session on `isr` routes', () => {
         },
       },
     })
-    const nuxtEvent = (routeRules?: object) => ({
+    const nuxtEvent = (routeRules?: object, cookie = 'a=1') => ({
       context: { routeRules },
-      req: new Request('http://localhost', { headers: { cookie: 'a=1' } }),
+      req: new Request('http://localhost', { headers: { cookie } }),
       res: { headers },
     })
 
@@ -121,6 +129,13 @@ describe('session on `isr` routes', () => {
         expect(adapter.getCookieHeader(event)).toBeUndefined()
         adapter.setCookies(event, cookies)
         expect(headers.get('set-cookie')).toBeNull()
+      })
+
+      it('removes only the Supabase cookies from the request', () => {
+        const event = createEvent({}, 'theme=dark; sb-example-auth-token.0=a; sb-example-auth-token-code-verifier=b; locale=fr') as never
+        adapter.removeCookies(event, 'sb-example-auth-token')
+
+        expect(adapter.getCookieHeader(event)).toBe('theme=dark; locale=fr')
       })
 
       it.each([undefined, {}, { isr: false }, { cache: { varies: ['cookie'] } }])('keeps cookies with %j', (routeRules) => {
