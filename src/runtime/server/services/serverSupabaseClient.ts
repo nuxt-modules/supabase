@@ -17,12 +17,13 @@ export const serverSupabaseClient: <T = Database>(
       key,
       cookiePrefix,
       cookieOptions,
-      clientOptions: { auth = {}, global = {} },
+      clientOptions: { auth = {}, db, global = {} },
       timezone,
     } = getRuntimeConfig(event).public.supabase
 
     event.context._supabaseClient = createServerClient(url, key, {
       auth,
+      db,
       cookies: {
         getAll: () => parseCookieHeader(getCookieHeader(event) ?? ''),
         setAll: (

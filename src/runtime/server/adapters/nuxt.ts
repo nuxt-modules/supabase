@@ -1,5 +1,7 @@
 // Server helpers adapter for `nuxt/server` (Nitro v3 and other server builders)
 import { serializeCookieHeader, type CookieOptions } from '@supabase/ssr'
+import type { AuthError } from '@supabase/supabase-js'
+import { authErrorStatus } from '../../utils/auth-error'
 import { createError, useRuntimeConfig, type RequestEvent } from 'nuxt/server'
 
 export type ServerEvent = RequestEvent
@@ -7,7 +9,7 @@ export type ServerEvent = RequestEvent
 // Takes the event to match the nitro2 adapter, which the shared services call it with
 export const getRuntimeConfig = (_event: ServerEvent) => useRuntimeConfig()
 
-export const createAuthError = (message: string) => createError({ statusText: message })
+export const createAuthError = (error: AuthError) => createError({ status: authErrorStatus(error), statusText: error.message })
 
 export const getCookieHeader = (event: ServerEvent) => event.req.headers.get('cookie') ?? undefined
 

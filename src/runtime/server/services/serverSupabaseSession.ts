@@ -7,7 +7,7 @@ export const serverSupabaseSession = async (event: ServerEvent): Promise<Omit<Se
 
   const { data: { session }, error } = await client.auth.getSession()
   if (error) {
-    throw createAuthError(error.message)
+    throw createAuthError(error)
   }
 
   // @ts-expect-error we need to delete user from the session object here to suppress the warning coming from GoTrueClient
