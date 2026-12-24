@@ -15,7 +15,7 @@ let useSsrCookies = true
 
 vi.mock('#imports', () => ({
   defineNuxtPlugin: (plugin: unknown) => plugin,
-  useRequestEvent: () => ({}),
+  useRequestEvent: () => ({ context: {} }),
   useRoute: () => ({ path: '/protected', meta: {} }),
   useRuntimeConfig: () => ({
     public: {

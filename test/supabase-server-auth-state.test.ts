@@ -14,7 +14,7 @@ vi.mock('../src/runtime/server/services', () => ({
 }))
 vi.mock('#imports', () => ({
   defineNuxtPlugin: (plugin: unknown) => plugin,
-  useRequestEvent: () => ({}),
+  useRequestEvent: () => ({ context: {} }),
   useRoute: () => route,
   useState: (key: string) => key === 'supabase_mfa' ? state : { value: null },
   useRuntimeConfig: () => ({ public: { supabase: {

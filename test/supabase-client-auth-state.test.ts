@@ -6,7 +6,7 @@ import { buildFailedMfaState, buildMfaState, EMPTY_MFA_STATE } from '../src/runt
 const session: { value: Session | null } = { value: null }
 const user: { value: Record<string, unknown> | null } = { value: null }
 const mfa: { value: MfaState } = { value: { ...EMPTY_MFA_STATE } }
-const nuxtApp = { isHydrating: true, payload: { serverRendered: false }, hook: vi.fn() }
+const nuxtApp = { isHydrating: true, payload: { serverRendered: false, state: { supabaseIsr: false } }, hook: vi.fn() }
 const storedSession = { access_token: 'token', user: { factors: [{ status: 'verified' }] } } as Session
 
 let authCallback: (event: string, session: Session | null) => void
@@ -66,8 +66,29 @@ describe('supabase client plugin auth state', () => {
     mfa.value = { ...EMPTY_MFA_STATE }
     nuxtApp.isHydrating = true
     nuxtApp.payload.serverRendered = false
+    nuxtApp.payload.state.supabaseIsr = false
     vi.resetAllMocks()
     await setup({ provide: vi.fn() })
+  })
+
+  it('keeps ISR markup anonymous until hydration finishes, then restores browser auth', async () => {
+    nuxtApp.payload.serverRendered = true
+    nuxtApp.payload.state.supabaseIsr = true
+    auth.getSession.mockResolvedValueOnce({ data: { session: storedSession }, error: null })
+    auth.getClaims.mockResolvedValueOnce({ data: { claims: { sub: 'user-id', jwt: 'token' } }, error: null })
+    auth.onAuthStateChange.mockImplementationOnce(callback => callback('INITIAL_SESSION', storedSession))
+
+    await setup({ provide: vi.fn() })
+    await flushPromises()
+    expect(session.value).toBeNull()
+    expect(user.value).toBeNull()
+    expect(mfa.value).toEqual(EMPTY_MFA_STATE)
+
+    finishHydration()
+    await flushPromises()
+    expect(session.value).toEqual(storedSession)
+    expect(user.value?.sub).toBe('user-id')
+    expect(mfa.value.nextLevel).toBe('aal2')
   })
 
   it('restores MFA before middleware runs in SPA mode', async () => {

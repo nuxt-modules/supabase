@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { fetchWithRetry } from '../utils/fetch-retry'
 import { withTimezoneHeader } from '../utils/timezone'
 import { serverSupabaseUser, serverSupabaseSession } from '../server/services'
-import { getCookieHeader, setCookies } from '#supabase/server-adapter'
+import { getCookieHeader, isIsrRoute, setCookies } from '#supabase/server-adapter'
 import { useSupabaseSession } from '../composables/useSupabaseSession'
 import { useSupabaseUser } from '../composables/useSupabaseUser'
 import { needsFactorsForDecision, resolveAuthGuard } from '../utils/mfa'
@@ -15,7 +15,7 @@ import type { CookieOptions, Plugin } from '#app'
 export default defineNuxtPlugin({
   name: 'supabase',
   enforce: 'pre',
-  async setup({ provide }) {
+  async setup({ provide, payload }) {
     const {
       url,
       key,
@@ -51,6 +51,11 @@ export default defineNuxtPlugin({
     })
 
     provide('supabase', { client })
+
+    if (isIsrRoute(event)) {
+      payload.state.supabaseIsr = true
+      return
+    }
 
     // Initialize user and session states if available.
     if (useSsrCookies) {

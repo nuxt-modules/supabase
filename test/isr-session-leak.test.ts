@@ -63,6 +63,7 @@ describe('session on `isr` routes', () => {
       expect(response.status).toBe(200)
       expect(response.headers.get('netlify-cdn-cache-control')).toContain('public')
       expect(body).toContain('signed out')
+      if (path === '/isr/page') expect(body).toContain('supabaseIsr')
       expect(body).not.toMatch(/alice@example\.com|refresh-|eyJ/)
       expect(response.headers.getSetCookie()).toEqual([])
     })
@@ -75,6 +76,7 @@ describe('session on `isr` routes', () => {
       const { response, body } = await open(path)
 
       expect(response.headers.get('netlify-cdn-cache-control')).toBeNull()
+      expect(body).not.toContain('supabaseIsr')
       expect(body).toContain('alice@example.com')
       expect(body).toContain('refresh-cookie')
     })

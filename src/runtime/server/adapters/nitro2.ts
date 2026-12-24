@@ -11,7 +11,7 @@ export const createAuthError = (message: string) => createError({ statusMessage:
 
 // The CDN serves the response of an `isr` route to every visitor, so it must not depend on the session of one of them.
 // Nitro removes the cookies for `swr` and `cache` itself, but not for `isr`.
-const isIsrRoute = (event: ServerEvent) => !!event.context._nitro?.routeRules?.isr
+export const isIsrRoute = (event: ServerEvent) => !!event.context._nitro?.routeRules?.isr
 
 export const getCookieHeader = (event: ServerEvent) => isIsrRoute(event) ? undefined : getHeader(event, 'Cookie')
 
