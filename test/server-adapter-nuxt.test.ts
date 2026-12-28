@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest'
-import { serverSupabaseClient } from '../src/runtime/server/services'
+import { serverSupabaseClient, serverSupabaseMfa } from '../src/runtime/server/services'
 
 vi.mock('#supabase/server-adapter', () => import('../src/runtime/server/adapters/nuxt'))
 vi.mock('nuxt/server', async importOriginal => ({
@@ -34,5 +34,13 @@ it('refreshes the session from the request cookie and writes it to the response 
   expect(event.res.headers.get('set-cookie')).toContain('sb-127-auth-token=base64-')
   expect(event.res.headers.get('cache-control')).toContain('no-store')
   expect(await serverSupabaseClient(event as never)).toBe(client)
+  expect(await serverSupabaseMfa(event as never)).not.toMatchObject({ currentLevel: null })
+
+  // Nitro v3 renders `swr` and `cache` routes with the same event, it only replaces the request with one without cookies
+  event.req = new Request('http://localhost/api')
+  const cached = await serverSupabaseClient(event as never)
+
+  expect((await cached.auth.getSession()).data.session).toBeNull()
+  expect(await serverSupabaseMfa(event as never)).toMatchObject({ currentLevel: null })
   fetch.mockRestore()
 })

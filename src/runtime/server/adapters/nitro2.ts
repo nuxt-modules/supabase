@@ -14,6 +14,9 @@ export const getRuntimeConfig = (event: ServerEvent) => useRuntimeConfig(event)
 
 export const createAuthError = (error: AuthError) => createError({ statusCode: authErrorStatus(error), statusMessage: error.message })
 
+// Nitro v2 renders `swr` and `cache` routes with a second event
+export const getRequest = (event: ServerEvent): object => event.node.req
+
 // The CDN serves the response of an `isr` route to every visitor, so it must not depend on the session of one of them.
 // Nitro removes the cookies for `swr` and `cache` itself, but not for `isr`.
 export const isIsrRoute = (event: ServerEvent) => !!event.context._nitro?.routeRules?.isr

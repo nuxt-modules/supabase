@@ -5,6 +5,8 @@ export default defineNuxtConfig({
     '/isr/**': { isr: 60 },
     '/isr/disabled': { isr: false },
     '/api/isr': { isr: 60 },
+    '/swr/**': { swr: 60 },
+    '/cache/**': { cache: { maxAge: 60 } },
     '/cache-vary': { cache: { maxAge: 60, varies: ['cookie'] } },
   },
 
