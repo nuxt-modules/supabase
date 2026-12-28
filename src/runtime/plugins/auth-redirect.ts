@@ -12,6 +12,7 @@ import {
   type AuthGuard,
   type MfaRoute,
 } from '../utils/mfa'
+import { isLocalPath } from '../utils/redirect-path'
 import { resolveClientMfaState, resolveServerMfaState } from '../utils/mfa-state'
 import { useSupabaseMfaState } from '../utils/mfa-store'
 import type { MfaOptions } from '../../types'
@@ -88,7 +89,7 @@ export default defineNuxtPlugin({
           // Save the requested path to the redirect cookie if enabled, so the login or challenge page can send the
           // user back. The MFA routes are no destination.
           if ((cookieRedirect || saveRedirectToCookie) && !guard.mfaRoute) {
-            useSupabaseCookieRedirect().path.value = to.fullPath
+            useSupabaseCookieRedirect().path.value = isLocalPath(to.fullPath) ? to.fullPath : null
           }
           return navigateTo(path)
         }

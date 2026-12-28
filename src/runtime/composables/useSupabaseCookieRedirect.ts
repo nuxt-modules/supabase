@@ -1,5 +1,6 @@
 import type { CookieRef } from 'nuxt/app'
 import { defaultCookiePrefix } from '../utils/cookie-prefix'
+import { isLocalPath } from '../utils/redirect-path'
 import { useRuntimeConfig, useCookie } from '#imports'
 
 export interface UseSupabaseCookieRedirectReturn {
@@ -9,7 +10,8 @@ export interface UseSupabaseCookieRedirectReturn {
    */
   path: CookieRef<string | null>
   /**
-   * Get the current redirect path cookie value, then clear it
+   * Get the current redirect path cookie value, then clear it.
+   * Returns `null` if the value is no path of the app, it has to start with a single `/`.
    */
   pluck: () => string | null
 }
@@ -36,7 +38,7 @@ export const useSupabaseCookieRedirect = (): UseSupabaseCookieRedirectReturn => 
     pluck: () => {
       const value = cookie.value
       cookie.value = null
-      return value
+      return isLocalPath(value) ? value : null
     },
   }
 }

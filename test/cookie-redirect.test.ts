@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useSupabaseCookieRedirect } from '../src/runtime/composables/useSupabaseCookieRedirect'
 
 let supabase: Record<string, unknown>
-const useCookie = vi.hoisted(() => vi.fn(() => ({ value: null })))
+const cookie = vi.hoisted(() => ({ value: null as unknown }))
+const useCookie = vi.hoisted(() => vi.fn(() => cookie))
 
 vi.mock('#imports', () => ({ useCookie, useRuntimeConfig: () => ({ public: { supabase } }) }))
 
@@ -28,5 +29,21 @@ describe('useSupabaseCookieRedirect', () => {
 
   it('uses the deprecated `cookieName` without `saveRedirectToCookie`', () => {
     expect(cookieName({ redirectOptions: { saveRedirectToCookie: false } })).toBe('sb-redirect-path')
+  })
+
+  it.each(['/', '/dashboard', '/a//b?next=//c#d'])('plucks the path %s once', (path) => {
+    cookie.value = path
+    const { pluck } = useSupabaseCookieRedirect()
+
+    expect(pluck()).toBe(path)
+    expect(pluck()).toBeNull()
+  })
+
+  // Browsers read `\` as `/` and ignore tabs and line breaks in a URL
+  it.each(['//example.com/x', '/\\example.com', '/\t/example.com', '/\n\\example.com', 'https://example.com', 'javascript:alert(1)', '', { path: '/' }])('does not pluck %j', (value) => {
+    cookie.value = value
+
+    expect(useSupabaseCookieRedirect().pluck()).toBeNull()
+    expect(cookie.value).toBeNull()
   })
 })

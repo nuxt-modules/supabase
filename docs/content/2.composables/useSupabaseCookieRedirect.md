@@ -32,7 +32,7 @@ watch(user, () => {
 The composable returns an object with the following properties:
 
 - `path`: A reactive cookie reference containing the redirect path. Can be both read and written to.
-- `pluck()`: A convenience method that returns the current redirect path and clears it from the cookie.
+- `pluck()`: A convenience method that returns the current redirect path and clears it from the cookie. It returns `null` if the value does not start with a single `/`, so it never points to another host.
 
 ## Manual Usage
 
