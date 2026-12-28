@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.4](https://github.com/nuxt-modules/supabase/compare/v2.2.3...v2.2.4) (2026-12-28)
+
+### Bug Fixes
+
+* **redirect:** only keep local paths in the redirect cookie ([#688](https://github.com/nuxt-modules/supabase/issues/688)) ([58060f4](https://github.com/nuxt-modules/supabase/commit/58060f42d134108947aadcb0dc1ab3e46c1e67d4))
+* **server:** keep the client of the server helpers per request ([#687](https://github.com/nuxt-modules/supabase/issues/687)) ([f80a586](https://github.com/nuxt-modules/supabase/commit/f80a58603426cbfa35ea75d3cf5231c4e7167952))
+
 ## [2.2.3](https://github.com/nuxt-modules/supabase/compare/v2.2.2...v2.2.3) (2026-12-24)
 
 ### Bug Fixes
