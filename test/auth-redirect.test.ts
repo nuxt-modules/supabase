@@ -133,6 +133,14 @@ describe('auth redirect', () => {
     expect(await visit('/login')).toBeUndefined()
   })
 
+  it('does not save a path that a browser reads as another host', async () => {
+    redirectOptions.saveRedirectToCookie = true
+    redirectPath.value = '/earlier'
+
+    expect(await visit('//example.com/x')).toEqual(toLogin)
+    expect(redirectPath.value).toBeNull()
+  })
+
   it('saves the requested path to the redirect cookie when enabled', async () => {
     redirectOptions.include = ['/admin']
     redirectOptions.saveRedirectToCookie = true
