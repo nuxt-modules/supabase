@@ -9,7 +9,7 @@ vi.mock('#imports', () => ({ useRuntimeConfig: () => ({}) }))
 const cookies = [{ name: 'sb-example-auth-token', value: 'session', options: {} }]
 
 // A CDN serves the response of an `isr` route to every visitor, so nothing of a session may end up in it
-describe('session on `isr` routes', () => {
+describe('session on cached routes', () => {
   // The build shows that the route rules are really found on the event, they are a detail of Nitro
   describe('built app', () => {
     const cwd = fileURLToPath(new URL('./fixtures/isr', import.meta.url))
@@ -67,6 +67,32 @@ describe('session on `isr` routes', () => {
       if (path.startsWith('/isr/')) expect(body).toContain('supabaseIsr')
       expect(body).not.toMatch(/alice@example\.com|refresh-|eyJ/)
       expect(response.headers.getSetCookie()).toEqual([])
+    })
+
+    // Nitro renders these routes without cookies, but with the `event.context` the middleware of the app has used before
+    it.each([
+      ['a `swr` page', '/swr/page', undefined],
+      ['a `swr` page with an expired token', '/swr/expired', 1],
+      ['a `swr` page that fetches an API route', '/swr/fetch', undefined],
+      ['a `cache` page', '/cache/page', undefined],
+      ['a cached API route', '/api/cached', undefined],
+      ['a cached API route with an expired token', '/api/cached?expired', 1],
+    ])('is not cached with %s', async (_name, path, expiresAt) => {
+      const signedIn = await open(path, expiresAt)
+      const visitor = await (await handler(new Request(`http://localhost${path}`), {})).text()
+
+      for (const body of [signedIn.body, visitor]) {
+        expect(body).toContain('signed out')
+        expect(body).not.toMatch(/alice@example\.com|refresh-|eyJ|aal/)
+      }
+    })
+
+    it('is refreshed only once when a middleware and an API route read it', async () => {
+      vi.mocked(fetch).mockClear()
+      const { body } = await open('/api/me', 1)
+
+      expect(body).toBe('alice@example.com')
+      expect(vi.mocked(fetch).mock.calls.filter(([input]) => String(input).includes('/token'))).toHaveLength(1)
     })
 
     it('is not part of the error page when a middleware of the app throws', async () => {

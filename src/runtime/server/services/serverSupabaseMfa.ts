@@ -1,6 +1,7 @@
 import type { ServerEvent } from '#supabase/server-adapter'
 import type { MfaState } from '../../../types'
 import { resolveRequestMfaState } from '../../utils/mfa-state'
+import { useRequestCache } from '../utils/request-cache'
 import { serverSupabaseClient } from './serverSupabaseClient'
 import { serverSupabaseUser } from './serverSupabaseUser'
 
@@ -24,15 +25,12 @@ export interface ServerSupabaseMfaOptions {
  */
 export const serverSupabaseMfa = async (event: ServerEvent, options?: ServerSupabaseMfaOptions): Promise<MfaState> => {
   const verifyFactors = options?.verifyFactors ?? true
-  const cacheKey = verifyFactors ? '_supabaseMfaVerified' : '_supabaseMfa'
+  const cache = useRequestCache(event)
+  const cacheKey = verifyFactors ? 'mfaVerified' : 'mfa'
 
-  if (!event.context[cacheKey]) {
-    event.context[cacheKey] = (async () => {
-      const client = await serverSupabaseClient(event)
-      // `serverSupabaseUser` throws when the claims cannot be verified, which fails closed
-      return resolveRequestMfaState(client, () => serverSupabaseUser(event), { verifyFactors })
-    })()
-  }
-
-  return event.context[cacheKey] as Promise<MfaState>
+  return cache[cacheKey] ??= (async () => {
+    const client = await serverSupabaseClient(event)
+    // `serverSupabaseUser` throws when the claims cannot be verified, which fails closed
+    return resolveRequestMfaState(client, () => serverSupabaseUser(event), { verifyFactors })
+  })()
 }
