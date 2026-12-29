@@ -10,7 +10,7 @@ export type MfaSessionClaims = { aal?: unknown } | null
 
 type SessionLike = Pick<Session, 'access_token'> & { user?: Pick<Session['user'], 'factors'> | null }
 
-function decodeJwtPayload(token: string): Record<string, unknown> | null {
+export function decodeJwtPayload(token: string): Record<string, unknown> | null {
   try {
     const payload = token.split('.')[1]
     if (!payload) return null

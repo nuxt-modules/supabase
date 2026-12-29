@@ -4,11 +4,12 @@ import {
   type Session,
   type SupabaseClient,
   createClient,
+  isAuthRetryableFetchError,
 } from '@supabase/supabase-js'
 import { fetchWithRetry } from '../utils/fetch-retry'
 import { withTimezoneHeader } from '../utils/timezone'
 import { isAuthoritativeMfaState } from '../utils/mfa'
-import { mfaStateFromSession } from '../utils/mfa-state'
+import { decodeJwtPayload, mfaStateFromSession } from '../utils/mfa-state'
 import { useSupabaseMfaState } from '../utils/mfa-store'
 import { useSupabaseSession } from '../composables/useSupabaseSession'
 import { useSupabaseUser } from '../composables/useSupabaseUser'
@@ -67,13 +68,24 @@ export default defineNuxtPlugin({
     const currentMfa = useSupabaseMfaState()
     const isHydrating = () => nuxtApp.isHydrating && nuxtApp.payload.serverRendered
 
+    // A temporary Auth failure says nothing about the user, so keep the verified claims until they expire.
+    // They still have to belong to the user of the session, someone else can have signed in since.
+    const keepVerifiedUser = () => {
+      const claims = currentUser.value
+      const token = currentSession.value?.access_token
+      return claims && token && claims.exp > Date.now() / 1000 && decodeJwtPayload(token)?.sub === claims.sub ? claims : null
+    }
+
     // Auth reads reject on full storage or with `auth.throwOnError`, so treat a rejection as no user.
     // A late rejection keeps the user of a newer session.
     const readClaims = (jwt?: string) => {
       const token = currentSession.value?.access_token
       return client.auth.getClaims(jwt).then(
-        ({ data }) => data?.claims ?? null,
-        () => (currentSession.value?.access_token === token ? null : currentUser.value),
+        ({ data, error }) => isAuthRetryableFetchError(error) ? keepVerifiedUser() : data?.claims ?? null,
+        (error) => {
+          if (isAuthRetryableFetchError(error)) return keepVerifiedUser()
+          return currentSession.value?.access_token === token ? null : currentUser.value
+        },
       )
     }
 
