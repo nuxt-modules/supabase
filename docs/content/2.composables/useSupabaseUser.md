@@ -29,6 +29,10 @@ export default defineNuxtRouteMiddleware((to, _from) => {
 })
 ```
 
+::note
+When Supabase Auth can't be reached in the browser, the user that was already verified is kept until its claims expire, so a short outage doesn't redirect a signed-in user. During server-side rendering no user was verified before, so the user is `null` there.
+::
+
 Then you can reference your middleware in your page with:
 
 ```ts [pages/dashboard.vue]
